@@ -21,6 +21,9 @@ import {
   readingDraftsForMetrics,
   resolveDefaultMemberId,
   scheduleKindLabel,
+  filterMedicationDirectory,
+  formatMedScheduleSummary,
+  formatMedicationGroupOptionLabel,
 } from "./health-helpers";
 import type {
   FoodLogEntry,
@@ -394,5 +397,116 @@ describe("readingDraftsForMetrics", () => {
     const defaults = readingDraftsForMetrics(undefined).map((d) => d.metric);
     expect(defaults).toEqual(["blood_pressure_systolic", "blood_pressure_diastolic", "heart_rate"]);
     expect(readingDraftsForMetrics(["nope"]).map((d) => d.metric)).toEqual(defaults);
+  });
+});
+
+describe("formatMedScheduleSummary / formatMedicationGroupOptionLabel", () => {
+  const members = [
+    { memberId: "m1", label: "Matt" },
+    { memberId: "m2", label: "Ally" },
+  ];
+
+  it("formats scheduled times and interval durations", () => {
+    expect(formatMedScheduleSummary("scheduled", { times: ["08:00", "20:00:00"] })).toBe("08:00, 20:00");
+    expect(formatMedScheduleSummary("interval", { everyMinutes: 360 })).toBe("Every 6 hour(s)");
+    expect(formatMedScheduleSummary("interval", { everyMinutes: 1440 })).toBe("Every 1 day(s)");
+  });
+
+  it("disambiguates duplicate group names with member label and schedule summary", () => {
+    expect(
+      formatMedicationGroupOptionLabel(
+        { id: "g1", memberId: "m2", name: "Morning", scheduleKind: "scheduled", schedule: { times: ["08:00"] } },
+        members,
+      ),
+    ).toBe("Morning · Ally (08:00)");
+
+    expect(
+      formatMedicationGroupOptionLabel(
+        { id: "g1", memberId: "m1", name: "Morning", scheduleKind: "scheduled", schedule: { times: ["08:00"] } },
+        [{ memberId: "m1", label: "Matt" }],
+      ),
+    ).toBe("Morning (08:00)");
+  });
+});
+
+describe("filterMedicationDirectory", () => {
+  const meds = [
+    {
+      id: "1",
+      memberId: "m1",
+      name: "Mestinon",
+      dosage: "60 mg",
+      instructions: "Take with food",
+      scheduleKind: "scheduled",
+      schedule: { times: ["08:00", "12:00", "16:00", "20:00"] },
+      enabled: true,
+      groupIds: ["g-morning", "g-evening"],
+    },
+    {
+      id: "2",
+      memberId: "m1",
+      name: "Effexor",
+      dosage: "150 mg",
+      instructions: null,
+      scheduleKind: "scheduled",
+      schedule: { times: ["08:00"] },
+      enabled: true,
+      groupIds: ["g-morning"],
+    },
+    {
+      id: "3",
+      memberId: "m1",
+      name: "Tylenol",
+      dosage: "500 mg",
+      instructions: "As needed for headache",
+      scheduleKind: "prn",
+      schedule: {},
+      enabled: true,
+      groupIds: [],
+    },
+    {
+      id: "4",
+      memberId: "m1",
+      name: "Prednisone",
+      dosage: "10 mg",
+      instructions: null,
+      scheduleKind: "scheduled",
+      schedule: { times: ["09:00"] },
+      enabled: false,
+      groupIds: [],
+    },
+  ] as unknown as HealthMedication[];
+
+  const groupNames = new Map([
+    ["g-morning", "Morning"],
+    ["g-evening", "Evening"],
+  ]);
+
+  it("includes both grouped and standalone medications in the 'all' view, sorted alphabetically", () => {
+    expect(filterMedicationDirectory(meds, "all", "", groupNames).map((m) => m.name)).toEqual([
+      "Effexor",
+      "Mestinon",
+      "Prednisone",
+      "Tylenol",
+    ]);
+  });
+
+  it("filters by grouped, standalone, prn, and paused", () => {
+    expect(filterMedicationDirectory(meds, "grouped", "", groupNames).map((m) => m.name)).toEqual([
+      "Effexor",
+      "Mestinon",
+    ]);
+    expect(filterMedicationDirectory(meds, "standalone", "", groupNames).map((m) => m.name)).toEqual([
+      "Prednisone",
+      "Tylenol",
+    ]);
+    expect(filterMedicationDirectory(meds, "prn", "", groupNames).map((m) => m.name)).toEqual(["Tylenol"]);
+    expect(filterMedicationDirectory(meds, "paused", "", groupNames).map((m) => m.name)).toEqual(["Prednisone"]);
+  });
+
+  it("matches search query against name, dosage, instructions, or group name", () => {
+    expect(filterMedicationDirectory(meds, "all", "evening", groupNames).map((m) => m.name)).toEqual(["Mestinon"]);
+    expect(filterMedicationDirectory(meds, "all", "150", groupNames).map((m) => m.name)).toEqual(["Effexor"]);
+    expect(filterMedicationDirectory(meds, "all", "headache", groupNames).map((m) => m.name)).toEqual(["Tylenol"]);
   });
 });

@@ -700,6 +700,8 @@ export async function scanHealthMedReminders(
                 and(
                   inArray(healthMedications.id, memberIds),
                   eq(healthMedications.householdId, household.id),
+                  eq(healthMedications.memberId, group.memberId),
+                  isNull(healthMedications.deletedAt),
                   // Paused members stay in the group but drop out of its reminder.
                   eq(healthMedications.enabled, true),
                 ),

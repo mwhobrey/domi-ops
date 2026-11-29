@@ -11,7 +11,7 @@ import { Alert, Badge, Button, Card, CardBody, ConfirmDialog, EmptyState, ListIt
 import { HealthCheckGroupSheet } from "./HealthCheckGroupSheet";
 import { HealthCheckSheet } from "./HealthCheckSheet";
 import { checkDateRangeSummary, checkErrorMessage, checkScheduleSummary, checkTypeLabel } from "./health-check-form";
-import { memberLabel } from "./health-helpers";
+import { memberLabel, resolveDefaultMemberId } from "./health-helpers";
 import type { HealthCheck, HealthCheckGroup } from "./health-types";
 
 /**
@@ -33,6 +33,9 @@ export function ChecksManagerClient({
 }) {
   const [checks, setChecks] = useState<HealthCheck[]>([]);
   const [groups, setGroups] = useState<HealthCheckGroup[]>([]);
+  const [selectedMemberId, setSelectedMemberId] = useState<string>(() =>
+    resolveDefaultMemberId(currentMemberId, members) || "all",
+  );
   const [groupSheetOpen, setGroupSheetOpen] = useState(false);
   const [editingGroup, setEditingGroup] = useState<HealthCheckGroup | null>(null);
   const [deletingGroup, setDeletingGroup] = useState<HealthCheckGroup | null>(null);
@@ -129,9 +132,25 @@ export function ChecksManagerClient({
     }
   }
 
+  const filteredChecks = useMemo(
+    () =>
+      selectedMemberId === "all"
+        ? checks
+        : checks.filter((check) => check.memberId === selectedMemberId),
+    [checks, selectedMemberId],
+  );
+
+  const filteredGroups = useMemo(
+    () =>
+      selectedMemberId === "all"
+        ? groups
+        : groups.filter((group) => group.memberId === selectedMemberId),
+    [groups, selectedMemberId],
+  );
+
   const byMember = useMemo(() => {
     const map = new Map<string, HealthCheck[]>();
-    for (const check of checks) {
+    for (const check of filteredChecks) {
       const list = map.get(check.memberId) ?? [];
       list.push(check);
       map.set(check.memberId, list);
@@ -141,11 +160,35 @@ export function ChecksManagerClient({
     return [...map.entries()].sort(
       ([a], [b]) => order.indexOf(a) - order.indexOf(b) || a.localeCompare(b),
     );
-  }, [checks, members, currentMemberId]);
+  }, [filteredChecks, members, currentMemberId]);
+
+  const sheetDefaultMemberId = selectedMemberId !== "all" ? selectedMemberId : currentMemberId;
 
   return (
     <div className="space-y-4">
       {error ? <Alert variant="error">{error}</Alert> : null}
+
+      {members.length > 1 ? (
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Filter checks by person">
+          {members.map((m) => (
+            <Button
+              key={m.memberId}
+              size="sm"
+              variant={selectedMemberId === m.memberId ? "primary" : "secondary"}
+              onClick={() => setSelectedMemberId(m.memberId)}
+            >
+              {m.label}
+            </Button>
+          ))}
+          <Button
+            size="sm"
+            variant={selectedMemberId === "all" ? "primary" : "secondary"}
+            onClick={() => setSelectedMemberId("all")}
+          >
+            All
+          </Button>
+        </div>
+      ) : null}
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-[var(--color-text-muted)]">
@@ -167,7 +210,7 @@ export function ChecksManagerClient({
 
       {loading ? (
         <ContentSkeleton />
-      ) : checks.length === 0 ? (
+      ) : filteredChecks.length === 0 ? (
         <EmptyState
           icon={<ClipboardCheck className="h-8 w-8" aria-hidden />}
           title="No checks yet"
@@ -239,13 +282,13 @@ export function ChecksManagerClient({
         ))
       )}
 
-      {checks.length > 0 || groups.length > 0 ? (
+      {filteredChecks.length > 0 || filteredGroups.length > 0 ? (
         <Card className="overflow-hidden">
           <CardBody className="space-y-3">
             <SectionHeader
               title="Groups"
               action={
-                canCreate && checks.length > 0 ? (
+                canCreate && filteredChecks.length > 0 ? (
                   <Button
                     size="sm"
                     variant="secondary"
@@ -263,11 +306,11 @@ export function ChecksManagerClient({
               A group sends one reminder for the checks that share its times, and shows them together on
               the Today tab.
             </p>
-            {groups.length === 0 ? (
+            {filteredGroups.length === 0 ? (
               <p className="text-sm text-[var(--color-text-muted)]">No groups yet.</p>
             ) : (
               <ul className="space-y-2">
-                {groups.map((group) => {
+                {filteredGroups.map((group) => {
                   const busy = busyId === group.id;
                   const range = checkDateRangeSummary(group);
                   return (
@@ -333,7 +376,7 @@ export function ChecksManagerClient({
         group={editingGroup}
         checks={checks}
         members={members}
-        currentMemberId={currentMemberId}
+        currentMemberId={sheetDefaultMemberId}
         writableMemberIds={writableMemberIds}
         onClose={() => {
           setGroupSheetOpen(false);
@@ -363,7 +406,7 @@ export function ChecksManagerClient({
         open={sheetOpen}
         check={editing}
         members={members}
-        currentMemberId={currentMemberId}
+        currentMemberId={sheetDefaultMemberId}
         writableMemberIds={writableMemberIds}
         onClose={() => {
           setSheetOpen(false);

@@ -571,12 +571,20 @@ export function householdHealthRoutes(db: Database, env: Env) {
             and(
               eq(healthMedications.householdId, auth.householdId),
               eq(healthMedications.enabled, true),
+              isNull(healthMedications.deletedAt),
             ),
           ),
       ]);
       const medsById = new Map(allHouseholdMeds.map((m) => [m.id, m]));
+      const groupsById = new Map(groupRows.map((g) => [g.id, g]));
       for (const [groupId, medicationIds] of groupMemberIdsMap) {
-        const members = medicationIds.map((id) => medsById.get(id)).filter((m) => m !== undefined);
+        const groupOwnerMemberId = groupsById.get(groupId)?.memberId;
+        const members = medicationIds
+          .map((id) => medsById.get(id))
+          .filter(
+            (m): m is typeof healthMedications.$inferSelect =>
+              m !== undefined && (!groupOwnerMemberId || m.memberId === groupOwnerMemberId),
+          );
         groupMemberMedsMap.set(groupId, members);
       }
     }
@@ -1550,7 +1558,7 @@ export function householdHealthRoutes(db: Database, env: Env) {
       if (row.visibility === "household") {
         await replaceHealthMedicationShares(db, row.id, []);
       }
-      if (body.leaveAllGroups) {
+      if (body.leaveAllGroups || existing.memberId !== row.memberId) {
         await removeMedicationFromAllGroups(db, row.id);
       }
 

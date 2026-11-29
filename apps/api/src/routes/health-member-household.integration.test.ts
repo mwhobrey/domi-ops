@@ -248,13 +248,26 @@ maybeDescribe("health writes reject members of another household (integration)",
       expect(row!.memberId).toBe(people.kidA!.memberId);
     });
 
-    it("still allows moving to another member of the same household", async () => {
+    it("still allows moving to another member of the same household and clears prior member's group memberships", async () => {
       const created = await call("ownerA", "POST", "/health/medications", medBody(people.kidA!.memberId));
-      const moved = await call("ownerA", "PATCH", `/health/medications/${created.json.medication.id}`, {
+      const medId = created.json.medication.id;
+      const groupRes = await call("ownerA", "POST", "/health/medication-groups", {
+        ...groupBody(people.kidA!.memberId),
+        medicationIds: [medId],
+      });
+      expect(groupRes.status).toBe(201);
+      expect(groupRes.json.group.medications.map((m: { id: string }) => m.id)).toEqual([medId]);
+
+      const moved = await call("ownerA", "PATCH", `/health/medications/${medId}`, {
         memberId: people.memberA!.memberId,
       });
       expect(moved.status).toBe(200);
       expect(moved.json.medication.memberId).toBe(people.memberA!.memberId);
+      expect(moved.json.medication.groupIds).toEqual([]);
+
+      const groupsList = await call("ownerA", "GET", "/health/medication-groups");
+      const oldGroup = groupsList.json.groups.find((g: { id: string }) => g.id === groupRes.json.group.id);
+      expect(oldGroup?.medications ?? []).toEqual([]);
 
       const event = await call("ownerA", "POST", "/health/events", eventBody(people.kidA!.memberId));
       const movedEvent = await call("ownerA", "PATCH", `/health/events/${event.json.event.id}`, {

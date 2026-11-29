@@ -1,5 +1,25 @@
 # Current state
 
+## Health Medications & Group Isolation — Milestone 1 (#382, #383, #389, #397; 2026-11-28)
+
+- Reassigning a medication's `memberId` in `PATCH /api/health/medications/:id` now clears existing
+  `health_medication_group_members` rows so a medication never lingers in another household member's
+  group. Group member queries in `GET /api/health/medication-groups`, `PATCH /api/health/medication-groups/:id`,
+  `logAllGroupMembers`, `GET /api/health/glance`, and `scanHealthMedReminders` also enforce
+  `m.memberId === group.memberId` and `isNull(healthMedications.deletedAt)`.
+- `HealthMedicationSheet` now prunes selected group IDs synchronously when the member selector changes
+  and labels group options with both the member name (in multi-person households) and schedule summary
+  (`Morning · Ally (08:00)`) so duplicate group names across household members are never ambiguous.
+- The `Individual medications` section in `MedicationManagerClient` now serves as a complete,
+  deduplicated, alphabetically sorted master directory of all medications for the selected person
+  (including grouped ones), with filter pills (`All`, `Grouped`, `Standalone`, `As needed`, `Paused`),
+  search by medication or group name, inline group membership badges, and full `Pause`/`Edit`/`Delete`
+  actions.
+- `ChecksManagerClient` now provides a member filter bar matching the rest of the Health tabs and passes
+  the active member into `HealthCheckSheet` and `HealthCheckGroupSheet`.
+- `OrganizerScheduleStep` now uses `useHouseholdToday()` instead of device-local `new Date().toLocaleDateString("en-CA")`
+  for its default anchor date.
+
 ## Dependency maintenance (2026-11-28)
 
 - Bundled the six open Dependabot pull requests (#370, #371, #372, #373, #376, #377):

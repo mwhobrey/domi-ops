@@ -12,7 +12,11 @@ import {
   scheduleDraftToRequestBody,
   type MedScheduleDraft,
 } from "./MedScheduleEditor";
-import { isAsNeededMedScheduleKind, resolveDefaultMemberId } from "./health-helpers";
+import {
+  formatMedicationGroupOptionLabel,
+  isAsNeededMedScheduleKind,
+  resolveDefaultMemberId,
+} from "./health-helpers";
 import { formatPills, parseQuantityInput } from "./organizer-helpers";
 import { MEDICATION_FORMS, type HealthMedication, type MedicationFormValue, type MedicationGroupOption } from "./health-types";
 import { pharmacyErrorMessage } from "./pharmacy-helpers";
@@ -222,10 +226,16 @@ export function HealthMedicationSheet({
       // medication manager page. Switching to PRN drops every membership — a PRN med has no
       // shared due time to consolidate around (groups reject that schedule kind server-side too).
       if (medicationId) {
-        const previousGroupIds = new Set(medication?.groupIds ?? []);
+        const validGroupIdsForMember = new Set(
+          groups.filter((g) => g.memberId === memberId).map((g) => g.id),
+        );
+        const previousGroupIds =
+          medication && medication.memberId === memberId
+            ? new Set((medication.groupIds ?? []).filter((id) => validGroupIdsForMember.has(id)))
+            : new Set<string>();
         const desiredGroupIds = isAsNeededMedScheduleKind(scheduleResult.scheduleKind)
           ? new Set<string>()
-          : selectedGroupIds;
+          : new Set([...selectedGroupIds].filter((id) => validGroupIdsForMember.has(id)));
         for (const groupId of desiredGroupIds) {
           if (previousGroupIds.has(groupId)) continue;
           await apiClient.post(`/api/health/medication-groups/${groupId}/members`, { medicationId });
@@ -263,7 +273,17 @@ export function HealthMedicationSheet({
         {err ? <Alert variant="error">{err}</Alert> : null}
         <label className="block space-y-1 text-sm">
           <span>Member</span>
-          <Select value={memberId} onChange={(e) => setMemberId(e.target.value)}>
+          <Select
+            value={memberId}
+            onChange={(e) => {
+              const nextMemberId = e.target.value;
+              setMemberId(nextMemberId);
+              const validIds = new Set(
+                groups.filter((g) => g.memberId === nextMemberId).map((g) => g.id),
+              );
+              setSelectedGroupIds((prev) => new Set([...prev].filter((id) => validIds.has(id))));
+            }}
+          >
             {(memberChoices.length > 0 ? memberChoices : members).map((m) => (
               <option key={m.memberId} value={m.memberId}>
                 {m.label}
@@ -336,7 +356,7 @@ export function HealthMedicationSheet({
                             return next;
                           });
                         }}
-                        label={g.name}
+                        label={formatMedicationGroupOptionLabel(g, members)}
                       />
                     </li>
                   ))}

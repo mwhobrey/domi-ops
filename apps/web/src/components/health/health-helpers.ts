@@ -18,6 +18,7 @@ import {
   type HealthPainBodyRegion,
   type HealthMedication,
   type LoggedDose,
+  type MedicationGroupOption,
   type PainLog,
   type PainLogDraft,
   type PendingDose,
@@ -549,4 +550,66 @@ export function doseLogWhen(dose: DoseLogEntry): string {
   return [date, time, scheduled && scheduled !== time ? `for ${scheduled}` : null]
     .filter(Boolean)
     .join(" · ");
+}
+
+export function formatMedScheduleSummary(
+  kind: "scheduled" | "interval",
+  schedule: Record<string, unknown>,
+): string {
+  if (kind === "scheduled") {
+    const times = Array.isArray(schedule.times) ? (schedule.times as string[]) : [];
+    return times.length > 0 ? times.map((t) => t.slice(0, 5)).join(", ") : "No times set";
+  }
+  const every = typeof schedule.everyMinutes === "number" ? schedule.everyMinutes : null;
+  if (!every) return "Every…";
+  if (every % (24 * 60) === 0) return `Every ${every / (24 * 60)} day(s)`;
+  if (every % 60 === 0) return `Every ${every / 60} hour(s)`;
+  return `Every ${every} minute(s)`;
+}
+
+/**
+ * Disambiguate a medication group option in the medication sheet by showing the group's
+ * schedule summary and (when the household has multiple people) the owning member's name,
+ * e.g. "Morning · Ally (08:00)" so two "Morning" groups for different members are never confused.
+ */
+export function formatMedicationGroupOptionLabel(
+  group: MedicationGroupOption,
+  members: NoteShareMember[],
+): string {
+  const owner = members.length > 1 ? memberLabel(members, group.memberId) : null;
+  const sched =
+    group.scheduleKind && group.schedule
+      ? formatMedScheduleSummary(group.scheduleKind, group.schedule)
+      : null;
+  const base = owner ? `${group.name} · ${owner}` : group.name;
+  return sched ? `${base} (${sched})` : base;
+}
+
+export type MedicationDirectoryFilter = "all" | "grouped" | "standalone" | "prn" | "paused";
+
+export function filterMedicationDirectory(
+  meds: HealthMedication[],
+  filter: MedicationDirectoryFilter,
+  query: string,
+  groupNameById?: ReadonlyMap<string, string>,
+): HealthMedication[] {
+  const normalizedQuery = query.trim().toLowerCase();
+  return [...meds]
+    .filter((med) => {
+      const isGrouped = Boolean(med.groupIds && med.groupIds.length > 0);
+      if (filter === "grouped" && !isGrouped) return false;
+      if (filter === "standalone" && isGrouped) return false;
+      if (filter === "prn" && !isAsNeededMedScheduleKind(med.scheduleKind)) return false;
+      if (filter === "paused" && med.enabled) return false;
+      if (!normalizedQuery) return true;
+      const groupLabels = (med.groupIds ?? [])
+        .map((id) => groupNameById?.get(id) ?? "")
+        .join(" ")
+        .toLowerCase();
+      const haystack = [med.name, med.dosage ?? "", med.instructions ?? "", groupLabels]
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(normalizedQuery);
+    })
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
 }

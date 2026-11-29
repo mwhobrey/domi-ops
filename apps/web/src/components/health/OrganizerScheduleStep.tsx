@@ -2,11 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { apiClient } from "../../lib/client-api";
+import { useHouseholdToday } from "../HouseholdTimeProvider";
 import { Alert, Button, Input, Select } from "../ui";
 import { organizerErrorMessage, planFromConflict } from "./organizer-helpers";
 import type { OrganizerPlan, OrganizerScheduleKind } from "./organizer-types";
-
-const todayLocal = () => new Date().toLocaleDateString("en-CA");
 
 /**
  * How often the organizer is filled, how many days a fill covers and when to be reminded (WHO-427). With no plan yet
@@ -26,10 +25,11 @@ export function OrganizerScheduleStep({
   onCreated: (plan: OrganizerPlan) => void;
   onDone: () => void;
 }) {
+  const householdToday = useHouseholdToday();
   const [kind, setKind] = useState<OrganizerScheduleKind>(plan?.scheduleKind ?? "every_n_days");
   const [everyN, setEveryN] = useState(String(plan?.everyN ?? 30));
   const [monthlyDay, setMonthlyDay] = useState(String(plan?.monthlyDay ?? 1));
-  const [anchor, setAnchor] = useState(plan?.anchorDate ?? todayLocal());
+  const [anchor, setAnchor] = useState(plan?.anchorDate ?? householdToday);
   const [fillLength, setFillLength] = useState(String(plan?.fillLengthDays ?? 31));
   const [reminder, setReminder] = useState(plan?.reminderTime ?? "09:00");
   const [busy, setBusy] = useState(false);
