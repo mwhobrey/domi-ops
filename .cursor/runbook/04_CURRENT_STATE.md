@@ -1,5 +1,25 @@
 # Current state
 
+## Health Trends & Cross-Correlation Makeover — Milestone 2 (#384, #390; 2026-11-28)
+
+- Evolved `VitalsMedicationExplorer` into a multi-metric **Cross-Compare & Correlation Explorer** backed by
+  `apps/web/src/lib/health-cross-compare.ts`:
+  - Builds a unified catalog of all tracked series in `/api/health/reports`: Vitals, Sleep (hours, score,
+    deep & REM stages), Watch Activity (steps, active minutes), Exercise (daily and weekly minutes), Pain
+    (overall average/peak and per-body-region severity), Nutrition (calories and macros), and Medications
+    (daily scheduled adherence % and PRN dose counts).
+  - Supports a Primary metric (left Y-axis) and an optional Comparison metric (right Y-axis via `TrendLineChart`'s
+    new `yAxisId="right"` and `autoScaleRightY` support), plus same-day (`day N vs. day N`) and next-day
+    (`day N vs. day N+1`) Pearson correlation (`r`, paired days, strength/direction badge, and non-causal
+    summary).
+- Added bulk medication selection controls to `VitalsMedicationExplorer` (#384): `Select all`, `Clear all`,
+  `Scheduled only`, `As-needed only`, `Changed in range`, medication group filter pills (`By group:`),
+  medication list search, per-medication `only` solo buttons, and per-member `sessionStorage` persistence.
+- Extended `/api/health/reports` (`apps/api/src/lib/health-reports.ts`) with `medicationGroups` (filtered by
+  report visibility), `groupIds` and `enabled` on `medicationDoseTrend` items, and `exerciseTrend.dailyPoints`.
+- Added quick date-range presets (`7d`, `14d`, `30d`, `90d`, `6m`, `1y`) to `HealthTrendsTab` anchored to
+  `useHouseholdToday()`.
+
 ## Health Medications & Group Isolation — Milestone 1 (#382, #383, #389, #397; 2026-11-28)
 
 - Reassigning a medication's `memberId` in `PATCH /api/health/medications/:id` now clears existing

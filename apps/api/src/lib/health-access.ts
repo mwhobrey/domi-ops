@@ -548,6 +548,55 @@ export function healthMedicationGroupVisibleWhere(db: Database, auth: {
   );
 }
 
+export function healthMedicationGroupReportsVisibleWhere(db: Database, auth: {
+  householdId: string;
+  userId: string;
+  memberId: string;
+}) {
+  return and(
+    eq(healthMedicationGroups.householdId, auth.householdId),
+    or(
+      eq(healthMedicationGroups.visibility, "household"),
+      eq(healthMedicationGroups.memberId, auth.memberId),
+      and(
+        eq(healthMedicationGroups.visibility, "private"),
+        eq(healthMedicationGroups.createdByUserId, auth.userId),
+      ),
+      and(
+        eq(healthMedicationGroups.visibility, "private"),
+        exists(
+          db
+            .select({ groupId: healthMedicationGroupShares.groupId })
+            .from(healthMedicationGroupShares)
+            .where(
+              and(
+                eq(healthMedicationGroupShares.groupId, healthMedicationGroups.id),
+                eq(healthMedicationGroupShares.memberId, auth.memberId),
+              ),
+            ),
+        ),
+      ),
+      aclExistsSql(
+        db,
+        auth.memberId,
+        healthMedicationGroups.memberId,
+        healthMemberAcl.medicationsAccess,
+        ["read", "write"],
+      ),
+      aclExistsSql(db, auth.memberId, healthMedicationGroups.memberId, healthMemberAcl.dosesAccess, [
+        "write",
+      ]),
+      aclExistsSql(
+        db,
+        auth.memberId,
+        healthMedicationGroups.memberId,
+        healthMemberAcl.reportsAccess,
+        ["read", "write"],
+      ),
+    ),
+  );
+}
+
 export function healthMedicationVisibleWhere(db: Database, auth: {
   householdId: string;
   userId: string;
