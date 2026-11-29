@@ -8,6 +8,7 @@ This file starts tracking from 2026-08-30. Earlier history lives in `git log` an
 
 ## [Unreleased]
 
+- Consolidated open Dependabot updates (#370, #371, #372, #373, #376, #377): upgraded the maintenance group (Better Auth 1.7.27, Sentry 11.16.0, Hono, BullMQ, AWS SDK, Lucide, Recharts, Stripe, Nodemailer, Turbo, Vitest), patched `minimatch` 11.0.8 / `typescript-eslint` 8.73.0, and upgraded `postgres` 4.1.1, `web-push` 4.0.0, `@revenuecat/purchases-capacitor` 14.1.2, and `better-sqlite3` 13.2.0 with unified lockfile resolution and Alpine build tooling in `apps/www/Dockerfile`.
 - The FAQ answer about canceling Cloud now matches the Terms: billing is through the web and managed in Settings. The privacy policy and Terms show a last-updated date of November 27, 2026.
 - The About, Privacy, and Terms pages on domi-ops.com now have their own share title, description, and URL instead of the homepage's. The Terms now say billing is through the web, with store purchases covered only if an app store option becomes available.
 - Added a National Poison Prevention Week blog post, date-gated to March 23, 2027 in America/Chicago.
