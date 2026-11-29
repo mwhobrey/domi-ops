@@ -3,9 +3,10 @@
 import { TrendingUp } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, apiClient } from "../../lib/client-api";
-import type { HealthReportExport } from "../../lib/health-report-export";
+import { TREND_DATE_RANGE_PRESETS } from "../../lib/health-cross-compare";
+import { rangeEndingOn, type HealthReportExport } from "../../lib/health-report-export";
+import { useHouseholdToday } from "../HouseholdTimeProvider";
 import type { NoteShareMember } from "../NoteSharePicker";
-import { defaultHealthReportRange } from "../reports/HealthOverviewReportBody";
 import { Alert, Button, EmptyState, Input, Select } from "../ui";
 import { ContentSkeleton } from "../ContentSkeleton";
 import { MedicationTrendsSection } from "./MedicationTrendsSection";
@@ -32,7 +33,8 @@ export function HealthTrendsTab({
   members: NoteShareMember[];
   currentMemberId: string;
 }) {
-  const defaults = defaultHealthReportRange();
+  const householdToday = useHouseholdToday();
+  const defaults = rangeEndingOn(householdToday, 30);
   const [from, setFrom] = useState(defaults.from);
   const [to, setTo] = useState(defaults.to);
   const [memberId, setMemberId] = useState(currentMemberId || members[0]?.memberId || "");
@@ -86,28 +88,50 @@ export function HealthTrendsTab({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end gap-3">
-        {members.length > 1 ? (
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-wrap items-end gap-3">
+          {members.length > 1 ? (
+            <label className="space-y-1 text-sm">
+              <span className="text-[var(--color-text-muted)]">Member</span>
+              <Select value={memberId} onChange={(e) => setMemberId(e.target.value)}>
+                {members.map((m) => (
+                  <option key={m.memberId} value={m.memberId}>
+                    {m.label}
+                    {m.memberId === currentMemberId ? " (me)" : ""}
+                  </option>
+                ))}
+              </Select>
+            </label>
+          ) : null}
           <label className="space-y-1 text-sm">
-            <span className="text-[var(--color-text-muted)]">Member</span>
-            <Select value={memberId} onChange={(e) => setMemberId(e.target.value)}>
-              {members.map((m) => (
-                <option key={m.memberId} value={m.memberId}>
-                  {m.label}
-                  {m.memberId === currentMemberId ? " (me)" : ""}
-                </option>
-              ))}
-            </Select>
+            <span className="text-[var(--color-text-muted)]">From</span>
+            <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
           </label>
-        ) : null}
-        <label className="space-y-1 text-sm">
-          <span className="text-[var(--color-text-muted)]">From</span>
-          <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-        </label>
-        <label className="space-y-1 text-sm">
-          <span className="text-[var(--color-text-muted)]">To</span>
-          <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
-        </label>
+          <label className="space-y-1 text-sm">
+            <span className="text-[var(--color-text-muted)]">To</span>
+            <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+          </label>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Quick date range presets">
+          {TREND_DATE_RANGE_PRESETS.map((preset) => {
+            const range = rangeEndingOn(householdToday, preset.days);
+            const active = from === range.from && to === range.to;
+            return (
+              <Button
+                key={preset.id}
+                size="sm"
+                variant={active ? "primary" : "secondary"}
+                aria-pressed={active}
+                onClick={() => {
+                  setFrom(range.from);
+                  setTo(range.to);
+                }}
+              >
+                {preset.label}
+              </Button>
+            );
+          })}
+        </div>
       </div>
 
       {error ? <Alert variant="error">{error} <Button variant="ghost" size="sm" onClick={() => void load()}>Retry</Button></Alert> : null}

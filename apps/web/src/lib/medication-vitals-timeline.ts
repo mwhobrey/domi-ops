@@ -9,7 +9,11 @@ export function timelineDays(from: string, to: string): string[] {
   return Array.from({ length: Math.min(366, Math.round((end - start) / DAY) + 1) }, (_, i) => new Date(start + i * DAY).toISOString().slice(0, 10));
 }
 
-export function timelineReadingRows(chart: VitalsChart, days: string[], timeZone: string) {
+export function timelineReadingRows(
+  chart: VitalsChart,
+  days: string[],
+  timeZone: string,
+): Array<{ date: string; x: number; at?: string; whenLabel?: string } & Record<string, string | number | null>> {
   const formatter = new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
   return chart.rows.filter((r) => days.includes(r.date)).map((row) => {
     let fraction = 0.5;

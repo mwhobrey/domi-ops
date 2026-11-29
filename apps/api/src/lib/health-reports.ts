@@ -2,6 +2,7 @@ import type { Env } from "@domi-ops/config";
 import type { Database } from "@domi-ops/db";
 import {
   healthEvents,
+  healthMedicationGroups,
   healthMedicationLogs,
   healthMedications,
   households,
@@ -23,7 +24,9 @@ import { and, desc, eq, gte, inArray, lte } from "drizzle-orm";
 import { listHouseholdMembersWithAuth, memberShownLabel } from "@domi-ops/auth";
 import {
   healthEventReportsVisibleWhere,
+  healthMedicationGroupReportsVisibleWhere,
   healthMedicationReportsVisibleWhere,
+  loadHealthMedicationGroupMembershipMap,
 } from "./health-access.js";
 import { decryptHealthFieldOrPassthrough } from "./health-crypto.js";
 import { loadActivityTrend } from "./health-activity-trend.js";
@@ -832,22 +835,34 @@ export async function buildHealthReports(
     string,
     { weekStart: string; totalMinutes: number; sessionCount: number }
   >();
+  const exerciseDayBuckets = new Map<
+    string,
+    { date: string; totalMinutes: number; sessionCount: number }
+  >();
   const exerciseActivityBuckets = new Map<
     string,
     { activity: string; totalMinutes: number; sessionCount: number }
   >();
   for (const event of exerciseEventsInRange) {
     const anchor = event.startedAt ?? event.createdAt;
-    const weekStart = mondayOfWeekIso(localDateOfInstant(anchor, timezone));
+    const date = localDateOfInstant(anchor, timezone);
+    const weekStart = mondayOfWeekIso(date);
     const weekBucket = exerciseWeekBuckets.get(weekStart) ?? {
       weekStart,
       totalMinutes: 0,
       sessionCount: 0,
     };
+    const dayBucket = exerciseDayBuckets.get(date) ?? {
+      date,
+      totalMinutes: 0,
+      sessionCount: 0,
+    };
     weekBucket.sessionCount += 1;
+    dayBucket.sessionCount += 1;
     for (const detail of exerciseDetailsByEvent.get(event.id) ?? []) {
       const minutes = detail.durationMinutes ?? 0;
       weekBucket.totalMinutes += minutes;
+      dayBucket.totalMinutes += minutes;
       const activity = detail.activity.trim() || "Other";
       const activityBucket = exerciseActivityBuckets.get(activity) ?? {
         activity,
@@ -859,9 +874,14 @@ export async function buildHealthReports(
       exerciseActivityBuckets.set(activity, activityBucket);
     }
     exerciseWeekBuckets.set(weekStart, weekBucket);
+    exerciseDayBuckets.set(date, dayBucket);
   }
-  const exerciseTrend = {
+  const exerciseTrend: {
+    points: { weekStart: string; totalMinutes: number; sessionCount: number }[];
+    dailyPoints?: { date: string; totalMinutes: number; sessionCount: number }[];
+  } = {
     points: [...exerciseWeekBuckets.values()].sort((a, b) => a.weekStart.localeCompare(b.weekStart)),
+    dailyPoints: [...exerciseDayBuckets.values()].sort((a, b) => a.date.localeCompare(b.date)),
   };
   const exerciseByActivity = [...exerciseActivityBuckets.values()].sort(
     (a, b) => b.totalMinutes - a.totalMinutes,
@@ -973,7 +993,25 @@ export async function buildHealthReports(
   medRows = medRows.filter((row) => !row.deletedAt || localDateOfInstant(row.deletedAt, timezone) >= from);
 
   const medIds = medRows.map((m) => m.id);
-  const pausesByMed = await loadMedicationPausesMap(db, medIds);
+  const [pausesByMed, medGroupMembershipMap, visibleGroupRows] = await Promise.all([
+    loadMedicationPausesMap(db, medIds),
+    loadHealthMedicationGroupMembershipMap(db, medIds),
+    db.select().from(healthMedicationGroups).where(healthMedicationGroupReportsVisibleWhere(db, auth)),
+  ]);
+  const filteredGroupRows = memberFilter
+    ? visibleGroupRows.filter((g) => g.memberId === memberFilter)
+    : visibleGroupRows;
+  const visibleGroupById = new Map(filteredGroupRows.map((g) => [g.id, g]));
+  const medicationGroups = filteredGroupRows
+    .map((g) => ({
+      id: g.id,
+      name: decryptHealthFieldOrPassthrough(g.name, env) ?? "Group",
+      memberId: g.memberId,
+      memberLabel: memberLabel.get(g.memberId) ?? "Member",
+      scheduleKind: g.scheduleKind,
+      enabled: g.enabled,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
   const logFrom = new Date(`${from}T00:00:00.000Z`);
   logFrom.setUTCDate(logFrom.getUTCDate() - 1);
   const logTo = new Date(`${to}T23:59:59.999Z`);
@@ -1006,13 +1044,22 @@ export async function buildHealthReports(
   }
 
   const medicationDoseTrend: {
-    medicationId: string; name: string; memberId: string; scheduleKind: string;
+    medicationId: string;
+    name: string;
+    memberId: string;
+    scheduleKind: string;
+    enabled?: boolean;
+    groupIds?: string[];
     points: ReturnType<typeof buildDailyMedicationDoses>;
   }[] = [];
   const medicationAdherence = medRows.map((med) => {
     const name = decryptHealthFieldOrPassthrough(med.name, env) ?? "Medication";
     const logs = logsByMed.get(med.id) ?? [];
     const prn = logs.filter((l) => l.scheduledAt == null).length;
+    const groupIds = (medGroupMembershipMap.get(med.id) ?? []).filter((gid) => {
+      const grp = visibleGroupById.get(gid);
+      return grp !== undefined && grp.memberId === med.memberId;
+    });
 
     if (med.scheduleKind === "scheduled") {
       const expected = excludeInactiveInstants(
@@ -1033,7 +1080,12 @@ export async function buildHealthReports(
         now,
       });
       medicationDoseTrend.push({
-        medicationId: med.id, name, memberId: med.memberId, scheduleKind: med.scheduleKind,
+        medicationId: med.id,
+        name,
+        memberId: med.memberId,
+        scheduleKind: med.scheduleKind,
+        enabled: med.enabled && !med.deletedAt,
+        groupIds,
         points: buildDailyMedicationDoses({ expected, logs, from, to, timeZone: timezone, now }),
       });
       return {
@@ -1054,7 +1106,12 @@ export async function buildHealthReports(
     }
 
     medicationDoseTrend.push({
-      medicationId: med.id, name, memberId: med.memberId, scheduleKind: med.scheduleKind,
+      medicationId: med.id,
+      name,
+      memberId: med.memberId,
+      scheduleKind: med.scheduleKind,
+      enabled: med.enabled && !med.deletedAt,
+      groupIds,
       points: buildDailyMedicationDoses({ expected: null, logs, from, to, timeZone: timezone, now }),
     });
     let taken = 0;
@@ -1166,7 +1223,20 @@ export async function buildHealthReports(
     };
   });
 
-  const medicationList = medRows.map((m) => ({
+  const medicationList: {
+    id: string;
+    name: string;
+    dosage: string | null;
+    instructions: string | null;
+    scheduleKind: string;
+    scheduleSummary: string;
+    memberId: string;
+    memberLabel: string;
+    enabled: boolean;
+    groupIds?: string[];
+    startDate: string | null;
+    endDate: string | null;
+  }[] = medRows.map((m) => ({
     id: m.id,
     name: decryptHealthFieldOrPassthrough(m.name, env) ?? "Medication",
     dosage: decryptHealthFieldOrPassthrough(m.dosage, env),
@@ -1175,7 +1245,11 @@ export async function buildHealthReports(
     scheduleSummary: formatMedScheduleSummary(m.scheduleKind, m.scheduleJson, timezone),
     memberId: m.memberId,
     memberLabel: memberLabel.get(m.memberId) ?? "Member",
-    enabled: m.enabled,
+    enabled: m.enabled && !m.deletedAt,
+    groupIds: (medGroupMembershipMap.get(m.id) ?? []).filter((gid) => {
+      const grp = visibleGroupById.get(gid);
+      return grp !== undefined && grp.memberId === m.memberId;
+    }),
     startDate: m.startDate,
     endDate: m.endDate,
   }));
@@ -1249,6 +1323,7 @@ export async function buildHealthReports(
     })),
     medicationAdherence,
     medicationDoseTrend,
+    medicationGroups,
     medicationMarkers,
     activityTrend,
     sleepTrend,

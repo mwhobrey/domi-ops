@@ -61,8 +61,18 @@ export interface HealthMedicationListItem {
   memberId: string;
   memberLabel: string;
   enabled: boolean;
+  groupIds?: string[];
   startDate?: string | null;
   endDate?: string | null;
+}
+
+export interface HealthReportMedicationGroup {
+  id: string;
+  name: string;
+  memberId: string;
+  memberLabel: string;
+  scheduleKind: string;
+  enabled: boolean;
 }
 
 export interface VitalsTrendEntry {
@@ -84,6 +94,12 @@ export interface VitalsTrendEntry {
 
 export interface ExerciseTrendPoint {
   weekStart: string;
+  totalMinutes: number;
+  sessionCount: number;
+}
+
+export interface ExerciseDailyTrendPoint {
+  date: string;
   totalMinutes: number;
   sessionCount: number;
 }
@@ -175,7 +191,7 @@ export interface HealthReportExport {
   eventsByType: { type: string; label: string; count: number }[];
   eventsByMember: { memberId: string; label: string; count: number }[];
   vitalsTrend?: VitalsTrendEntry[];
-  exerciseTrend?: { points: ExerciseTrendPoint[] };
+  exerciseTrend?: { points: ExerciseTrendPoint[]; dailyPoints?: ExerciseDailyTrendPoint[] };
   exerciseByActivity?: ExerciseByActivityEntry[];
   painTrend?: PainTrendEntry[];
   painByRegion?: PainByRegionEntry[];
@@ -198,11 +214,14 @@ export interface HealthReportExport {
     adherencePct: number | null;
   }[];
   medicationMarkers?: MedicationMarker[];
+  medicationGroups?: HealthReportMedicationGroup[];
   medicationDoseTrend?: {
     medicationId: string;
     name: string;
     memberId: string;
     scheduleKind: string;
+    enabled?: boolean;
+    groupIds?: string[];
     points: { date: string; taken: number; skipped: number; missed: number; pending: number; prn: number }[];
   }[];
   prnFrequency?: { date: string; memberId: string; memberLabel: string; count: number }[];

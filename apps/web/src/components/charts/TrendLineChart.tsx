@@ -4,7 +4,12 @@ import { CartesianGrid, Legend, Line, LineChart, ReferenceLine, ResponsiveContai
 import { CHART_AXIS_COLOR, CHART_AXIS_TICK_STYLE, CHART_GRID_COLOR, CHART_LEGEND_TEXT_STYLE, CHART_SURFACE_COLOR, seriesColor } from "./chartTheme";
 import { ChartTooltip } from "./ChartTooltip";
 
-export type TrendSeries = { key: string; label: string };
+export type TrendSeries = {
+  key: string;
+  label: string;
+  yAxisId?: "left" | "right";
+  unit?: string;
+};
 
 /** Time-series / magnitude-over-time line chart. Series identity via the fixed
  * categorical palette; a legend only appears once there's more than one line to
@@ -16,6 +21,7 @@ export function TrendLineChart({
   height = 240,
   valueFormatter,
   autoScaleY = false,
+  autoScaleRightY = false,
   dedupeXLabels = false,
   tooltipLabelKey,
   markers,
@@ -31,6 +37,8 @@ export function TrendLineChart({
   valueFormatter?: (value: number | string, name?: string) => string;
   /** Fit the Y axis to the data instead of starting at 0 (SpO₂ 97–99% is otherwise a flat line). */
   autoScaleY?: boolean;
+  /** Fit the optional right Y axis to the data instead of starting at 0. */
+  autoScaleRightY?: boolean;
   /** Several points can share a date; label the date once instead of on every point. */
   dedupeXLabels?: boolean;
   /** Row field shown as the tooltip heading instead of the x value (a date with its time, say). */
@@ -43,6 +51,8 @@ export function TrendLineChart({
   onPointSelect?: (row: Record<string, string | number | null>) => void;
 }) {
   if (data.length === 0 || series.length === 0) return null;
+
+  const hasRightAxis = series.some((s) => s.yAxisId === "right");
 
   // Repeated x values get a zero-width suffix so each point keeps its own slot on the category
   // axis; the tick formatter blanks every repeat.
@@ -57,7 +67,7 @@ export function TrendLineChart({
   return (
     <div style={{ width: "100%", height }}>
       <ResponsiveContainer>
-        <LineChart data={plotted} margin={{ top: markers?.length ? 22 : 8, right: 12, bottom: 0, left: 0 }}>
+        <LineChart data={plotted} margin={{ top: markers?.length ? 22 : 8, right: hasRightAxis ? 8 : 12, bottom: 0, left: 0 }}>
           <CartesianGrid stroke={CHART_GRID_COLOR} strokeDasharray="0" vertical={false} />
           <XAxis
             dataKey={xKey}
@@ -75,12 +85,24 @@ export function TrendLineChart({
             }
           />
           <YAxis
+            yAxisId="left"
             tick={CHART_AXIS_TICK_STYLE}
             axisLine={false}
             tickLine={false}
             width={40}
             domain={autoScaleY ? ["auto", "auto"] : undefined}
           />
+          {hasRightAxis ? (
+            <YAxis
+              yAxisId="right"
+              orientation="right"
+              tick={CHART_AXIS_TICK_STYLE}
+              axisLine={false}
+              tickLine={false}
+              width={44}
+              domain={autoScaleRightY ? ["auto", "auto"] : undefined}
+            />
+          ) : null}
           <Tooltip
             content={<ChartTooltip valueFormatter={valueFormatter} labelKey={tooltipLabelKey} />}
             cursor={{ stroke: CHART_GRID_COLOR }}
@@ -91,6 +113,7 @@ export function TrendLineChart({
           {(markers ?? []).map((m) => (
             <ReferenceLine
               key={`${m.x}::${m.label}`}
+              yAxisId="left"
               x={m.x}
               stroke={CHART_AXIS_COLOR}
               strokeDasharray="4 3"
@@ -126,11 +149,13 @@ export function TrendLineChart({
             return (
             <Line
               key={s.key}
+              yAxisId={s.yAxisId ?? "left"}
               type="monotone"
               dataKey={s.key}
               name={s.label}
               stroke={seriesColor(i)}
               strokeWidth={2}
+              strokeDasharray={s.yAxisId === "right" ? "5 3" : undefined}
               dot={onPointSelect ? selectableDot : { r: 4, fill: seriesColor(i), stroke: CHART_SURFACE_COLOR, strokeWidth: 2 }}
               activeDot={onPointSelect ? selectableDot : { r: 5, fill: seriesColor(i), stroke: CHART_SURFACE_COLOR, strokeWidth: 2 }}
               connectNulls

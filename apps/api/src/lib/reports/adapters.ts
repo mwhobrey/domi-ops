@@ -71,7 +71,10 @@ export function weeklyRangeToCanonical(
   };
 }
 
-type HealthReportData = Awaited<ReturnType<typeof import("../health-reports.js").buildHealthReports>>;
+type FullHealthReportData = Awaited<ReturnType<typeof import("../health-reports.js").buildHealthReports>>;
+type HealthReportData = Omit<FullHealthReportData, "medicationGroups"> & {
+  medicationGroups?: FullHealthReportData["medicationGroups"];
+};
 
 export function healthTrendsToCanonical(data: HealthReportData): CanonicalReport {
   return {
