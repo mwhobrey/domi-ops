@@ -541,11 +541,11 @@ export async function scanHealthMedReminders(
       }
     }
 
-    function scheduledTimesClaimedByGroups(medId: string): Set<string> {
+    function scheduledTimesClaimedByGroups(medId: string, medMemberId: string): Set<string> {
       const claimed = new Set<string>();
       for (const groupId of medGroupMembershipMap.get(medId) ?? []) {
         const group = groupById.get(groupId);
-        if (!group || group.scheduleKind !== "scheduled") continue;
+        if (!group || group.memberId !== medMemberId || group.scheduleKind !== "scheduled") continue;
         for (const t of (parseFixedTimeSchedule(group.scheduleJson).times ?? [])) {
           claimed.add(t.slice(0, 5));
         }
@@ -553,14 +553,15 @@ export async function scanHealthMedReminders(
       return claimed;
     }
 
-    function isDelegatedToIntervalGroup(medId: string): boolean {
-      return (medGroupMembershipMap.get(medId) ?? []).some(
-        (groupId) => groupById.get(groupId)?.scheduleKind === "interval",
-      );
+    function isDelegatedToIntervalGroup(medId: string, medMemberId: string): boolean {
+      return (medGroupMembershipMap.get(medId) ?? []).some((groupId) => {
+        const group = groupById.get(groupId);
+        return group?.memberId === medMemberId && group?.scheduleKind === "interval";
+      });
     }
 
     for (const med of meds) {
-      if (med.scheduleKind === "interval" && isDelegatedToIntervalGroup(med.id)) continue;
+      if (med.scheduleKind === "interval" && isDelegatedToIntervalGroup(med.id, med.memberId)) continue;
       const offsets = parseReminderOffsets(med.reminderOffsetsJson);
       const medName = decryptReminderName(med.name, env, "Medication");
 
@@ -634,7 +635,7 @@ export async function scanHealthMedReminders(
           const schedule = parseFixedTimeSchedule(med.scheduleJson);
           const times = schedule.times ?? [];
           if (times.length === 0) continue;
-          const claimedTimes = scheduledTimesClaimedByGroups(med.id);
+          const claimedTimes = scheduledTimesClaimedByGroups(med.id, med.memberId);
 
           for (const { date, hhmm, scheduledAt } of expandScheduledSlots({
             times,

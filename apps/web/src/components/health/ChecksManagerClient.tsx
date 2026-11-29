@@ -175,6 +175,7 @@ export function ChecksManagerClient({
               key={m.memberId}
               size="sm"
               variant={selectedMemberId === m.memberId ? "primary" : "secondary"}
+              aria-pressed={selectedMemberId === m.memberId}
               onClick={() => setSelectedMemberId(m.memberId)}
             >
               {m.label}
@@ -183,6 +184,7 @@ export function ChecksManagerClient({
           <Button
             size="sm"
             variant={selectedMemberId === "all" ? "primary" : "secondary"}
+            aria-pressed={selectedMemberId === "all"}
             onClick={() => setSelectedMemberId("all")}
           >
             All

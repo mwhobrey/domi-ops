@@ -846,8 +846,12 @@ export function MedicationManagerClient({
                             { id: "all", label: `All (${memberMeds.length})` },
                             { id: "grouped", label: `Grouped (${groupedMedCount})` },
                             { id: "standalone", label: `Standalone (${ungroupedMeds.length})` },
-                            ...(prnMedCount > 0 ? [{ id: "prn" as const, label: `As needed (${prnMedCount})` }] : []),
-                            ...(pausedMedCount > 0 ? [{ id: "paused" as const, label: `Paused (${pausedMedCount})` }] : []),
+                            ...(prnMedCount > 0 || directoryFilter === "prn"
+                              ? [{ id: "prn" as const, label: `As needed (${prnMedCount})` }]
+                              : []),
+                            ...(pausedMedCount > 0 || directoryFilter === "paused"
+                              ? [{ id: "paused" as const, label: `Paused (${pausedMedCount})` }]
+                              : []),
                           ] as const
                         ).map((pill) => (
                           <Button

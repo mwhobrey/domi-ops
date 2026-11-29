@@ -269,6 +269,31 @@ maybeDescribe("health writes reject members of another household (integration)",
       const oldGroup = groupsList.json.groups.find((g: { id: string }) => g.id === groupRes.json.group.id);
       expect(oldGroup?.medications ?? []).toEqual([]);
 
+      // POST /health/medication-groups/:id/members rejects adding a moved medication to the previous member's group
+      const mismatchAdd = await call("ownerA", "POST", `/health/medication-groups/${groupRes.json.group.id}/members`, {
+        medicationId: medId,
+      });
+      expect({ status: mismatchAdd.status, error: mismatchAdd.json.error }).toEqual({
+        status: 400,
+        error: "member_mismatch",
+      });
+
+      // POST /health/medication-groups silently filters out any medicationIds belonging to another member
+      const crossGroupCreate = await call("ownerA", "POST", "/health/medication-groups", {
+        ...groupBody(people.kidA!.memberId),
+        medicationIds: [medId],
+      });
+      expect(crossGroupCreate.status).toBe(201);
+      expect(crossGroupCreate.json.group.medications).toEqual([]);
+
+      // Every returned group in GET /health/medication-groups satisfies med.memberId === group.memberId
+      const finalGroups = await call("ownerA", "GET", "/health/medication-groups");
+      for (const g of finalGroups.json.groups as { memberId: string; medications: { memberId: string }[] }[]) {
+        for (const m of g.medications) {
+          expect(m.memberId).toBe(g.memberId);
+        }
+      }
+
       const event = await call("ownerA", "POST", "/health/events", eventBody(people.kidA!.memberId));
       const movedEvent = await call("ownerA", "PATCH", `/health/events/${event.json.event.id}`, {
         memberId: people.memberA!.memberId,
