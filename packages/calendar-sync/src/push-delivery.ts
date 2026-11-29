@@ -2,7 +2,7 @@ import type { Env } from "@domi-ops/config";
 import type { Database } from "@domi-ops/db";
 import { pushSubscriptions, users } from "@domi-ops/db";
 import { eq } from "drizzle-orm";
-import webpush from "web-push";
+import { sendNotification } from "web-push";
 import { sendPushSubscriptionExpiredEmail } from "@domi-ops/auth";
 import { deliverNativeDevicePush } from "./native-push-delivery.js";
 
@@ -93,7 +93,7 @@ export async function deliverWebPush(
       }
 
       try {
-        await webpush.sendNotification(
+        await sendNotification(
           { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.authKey } },
           json,
         );

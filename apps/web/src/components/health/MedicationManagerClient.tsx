@@ -17,7 +17,15 @@ import { pharmacyErrorMessage } from "./pharmacy-helpers";
 import { SECTION_IDS, SECTION_LABELS, countLabel, type SectionId } from "./section-state";
 import { supplyChip } from "./supply-helpers";
 import { useSectionOpen } from "./use-section-open";
-import { isAsNeededMedScheduleKind, memberLabel, resolveDefaultMemberId, scheduleKindLabel } from "./health-helpers";
+import {
+  filterMedicationDirectory,
+  formatMedScheduleSummary,
+  isAsNeededMedScheduleKind,
+  memberLabel,
+  resolveDefaultMemberId,
+  scheduleKindLabel,
+  type MedicationDirectoryFilter,
+} from "./health-helpers";
 import type { HealthMedication } from "./health-types";
 import {
   Alert,
@@ -57,17 +65,7 @@ export interface MedicationGroup {
   medications: HealthMedication[];
 }
 
-function scheduleSummary(kind: "scheduled" | "interval", schedule: Record<string, unknown>): string {
-  if (kind === "scheduled") {
-    const times = Array.isArray(schedule.times) ? (schedule.times as string[]) : [];
-    return times.length > 0 ? times.map((t) => t.slice(0, 5)).join(", ") : "No times set";
-  }
-  const every = typeof schedule.everyMinutes === "number" ? schedule.everyMinutes : null;
-  if (!every) return "Every…";
-  if (every % (24 * 60) === 0) return `Every ${every / (24 * 60)} day(s)`;
-  if (every % 60 === 0) return `Every ${every / 60} hour(s)`;
-  return `Every ${every} minute(s)`;
-}
+const scheduleSummary = formatMedScheduleSummary;
 
 type TimelineChip = {
   key: string;
@@ -406,6 +404,8 @@ export function MedicationManagerClient({
   );
   const [groupSheetOpen, setGroupSheetOpen] = useState(false);
   const [editingGroup, setEditingGroup] = useState<MedicationGroup | null>(null);
+  const [directoryFilter, setDirectoryFilter] = useState<MedicationDirectoryFilter>("all");
+  const [directorySearch, setDirectorySearch] = useState("");
   const initialMedHandled = useRef(false);
   const fillLinkHandled = useRef(false);
   const supplyLinkHandled = useRef(false);
@@ -500,13 +500,19 @@ export function MedicationManagerClient({
   const canWriteSelected = writableMemberIds.includes(selectedMemberId);
 
   const memberMeds = medications.filter((m) => m.memberId === selectedMemberId);
-  // Groups are many-to-many now — a med with some doses grouped and others not will show nested
-  // in whichever group(s) cover it, and simply won't reappear here even though part of its own
-  // schedule is still standalone. The underlying reminder behavior is correct either way (see
-  // household-health.ts's per-time-slot claiming); this is just a simplification of which of the
-  // two lists a medication with mixed membership visually appears in.
   const ungroupedMeds = memberMeds.filter((m) => !m.groupIds || m.groupIds.length === 0);
   const memberGroups = groups.filter((g) => g.memberId === selectedMemberId);
+  const groupNameById = useMemo(
+    () => new Map(memberGroups.map((g) => [g.id, g.name] as const)),
+    [memberGroups],
+  );
+  const groupedMedCount = memberMeds.filter((m) => m.groupIds && m.groupIds.length > 0).length;
+  const prnMedCount = memberMeds.filter((m) => isAsNeededMedScheduleKind(m.scheduleKind)).length;
+  const pausedMedCount = memberMeds.filter((m) => !m.enabled).length;
+  const directoryMeds = useMemo(
+    () => filterMedicationDirectory(memberMeds, directoryFilter, directorySearch, groupNameById),
+    [memberMeds, directoryFilter, directorySearch, groupNameById],
+  );
 
   const timelineChips = useMemo<TimelineChip[]>(() => {
     const chips: TimelineChip[] = [];
@@ -555,9 +561,14 @@ export function MedicationManagerClient({
   }
 
   async function deleteMedication(med: HealthMedication) {
+    const inGroupCount = med.groupIds?.length ?? 0;
+    const groupNote =
+      inGroupCount > 0
+        ? ` It will also be removed from ${inGroupCount} group${inGroupCount > 1 ? "s" : ""}.`
+        : "";
     if (
       !confirm(
-        `Delete "${med.name}"? Its dose history is kept. To stop it for a while instead, use Pause.`,
+        `Delete "${med.name}"?${groupNote} Its dose history is kept. To stop it for a while instead, use Pause.`,
       )
     ) {
       return;
@@ -583,28 +594,35 @@ export function MedicationManagerClient({
     }
   }
 
-  // Grouped rows skip Delete: deleting a med also drops it from every group it's in, so that
-  // stays on the standalone list where the consequence is obvious.
-  function renderMedRow(med: HealthMedication, key: string, { allowDelete = true } = {}) {
+  // Grouped rows inside the Groups card skip Delete (use the master Individual medications list
+  // where every group badge is shown together); rows in the master directory show group badges and
+  // always allow Edit, Pause/Resume, and Delete.
+  function renderMedRow(
+    med: HealthMedication,
+    key: string,
+    { allowDelete = true, showGroupBadges = false }: { allowDelete?: boolean; showGroupBadges?: boolean } = {},
+  ) {
+    const medGroupLabels = showGroupBadges
+      ? (med.groupIds ?? [])
+          .map((id) => groupNameById.get(id))
+          .filter((label): label is string => Boolean(label))
+      : [];
     return (
       <ListItem key={key} as="li">
         <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="truncate font-medium text-[var(--color-text)]">
-              {med.name}
-              {!med.enabled ? (
-                <span className="ml-2">
-                  <Badge>Paused</Badge>
-                </span>
-              ) : null}
+            <p className="flex flex-wrap items-center gap-1.5 font-medium text-[var(--color-text)]">
+              <span className="truncate">{med.name}</span>
+              {!med.enabled ? <Badge>Paused</Badge> : null}
+              {medGroupLabels.map((groupLabel) => (
+                <Badge key={groupLabel} tone="accent">
+                  {groupLabel}
+                </Badge>
+              ))}
               {med.supply && med.enabled ? (
                 (() => {
                   const chip = supplyChip(med.supply, med.enabled);
-                  return chip ? (
-                    <span className="ml-2">
-                      <Badge tone={chip.tone}>{chip.label}</Badge>
-                    </span>
-                  ) : null;
+                  return chip ? <Badge tone={chip.tone}>{chip.label}</Badge> : null;
                 })()
               ) : null}
             </p>
@@ -799,7 +817,7 @@ export function MedicationManagerClient({
                   title="Individual medications"
                   collapsed={!sections.open.medications}
                   onToggle={() => sections.toggle("medications")}
-                  summary={countLabel(ungroupedMeds.length, "medication", "medications")}
+                  summary={countLabel(memberMeds.length, "medication", "medications")}
                 />
                 {canWriteSelected && sections.open.medications ? (
                   <Button
@@ -815,13 +833,58 @@ export function MedicationManagerClient({
                 ) : null}
               </div>
               <div id="health-medications-body" hidden={!sections.open.medications} className="space-y-4">
-                {ungroupedMeds.length === 0 ? (
+                {memberMeds.length === 0 ? (
                   <p className="text-sm text-[var(--color-text-muted)]">
-                    No standalone medications — everything for {memberLabel(members, selectedMemberId)} is
-                    either grouped above or none exist yet.
+                    No medications for {memberLabel(members, selectedMemberId)} yet.
                   </p>
                 ) : (
-                  <ul className="space-y-2">{ungroupedMeds.map((med) => renderMedRow(med, med.id))}</ul>
+                  <>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter medications">
+                        {(
+                          [
+                            { id: "all", label: `All (${memberMeds.length})` },
+                            { id: "grouped", label: `Grouped (${groupedMedCount})` },
+                            { id: "standalone", label: `Standalone (${ungroupedMeds.length})` },
+                            ...(prnMedCount > 0 || directoryFilter === "prn"
+                              ? [{ id: "prn" as const, label: `As needed (${prnMedCount})` }]
+                              : []),
+                            ...(pausedMedCount > 0 || directoryFilter === "paused"
+                              ? [{ id: "paused" as const, label: `Paused (${pausedMedCount})` }]
+                              : []),
+                          ] as const
+                        ).map((pill) => (
+                          <Button
+                            key={pill.id}
+                            size="sm"
+                            variant={directoryFilter === pill.id ? "primary" : "secondary"}
+                            onClick={() => setDirectoryFilter(pill.id)}
+                          >
+                            {pill.label}
+                          </Button>
+                        ))}
+                      </div>
+                      <div className="w-full sm:w-64">
+                        <Input
+                          value={directorySearch}
+                          onChange={(e) => setDirectorySearch(e.target.value)}
+                          placeholder="Search medications or groups…"
+                          aria-label="Search medications"
+                        />
+                      </div>
+                    </div>
+                    {directoryMeds.length === 0 ? (
+                      <p className="text-sm text-[var(--color-text-muted)]">
+                        No medications match the current filter.
+                      </p>
+                    ) : (
+                      <ul className="space-y-2">
+                        {directoryMeds.map((med) =>
+                          renderMedRow(med, med.id, { allowDelete: true, showGroupBadges: true }),
+                        )}
+                      </ul>
+                    )}
+                  </>
                 )}
               </div>
             </CardBody>

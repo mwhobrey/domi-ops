@@ -532,11 +532,11 @@ export function householdHealthRoutes(db: Database, env: Env) {
       medRows.map((m) => m.id),
     );
 
-    function scheduledTimesClaimedByGroups(medId: string): Set<string> {
+    function scheduledTimesClaimedByGroups(medId: string, medMemberId: string): Set<string> {
       const claimed = new Set<string>();
       for (const groupId of medGroupMembershipMap.get(medId) ?? []) {
         const group = groupById.get(groupId);
-        if (!group || group.scheduleKind !== "scheduled") continue;
+        if (!group || group.memberId !== medMemberId || group.scheduleKind !== "scheduled") continue;
         for (const t of parseMedSchedule(group.scheduleJson).times ?? []) {
           claimed.add(t.slice(0, 5));
         }
@@ -544,15 +544,16 @@ export function householdHealthRoutes(db: Database, env: Env) {
       return claimed;
     }
 
-    function isDelegatedToIntervalGroup(medId: string): boolean {
-      return (medGroupMembershipMap.get(medId) ?? []).some(
-        (groupId) => groupById.get(groupId)?.scheduleKind === "interval",
-      );
+    function isDelegatedToIntervalGroup(medId: string, medMemberId: string): boolean {
+      return (medGroupMembershipMap.get(medId) ?? []).some((groupId) => {
+        const group = groupById.get(groupId);
+        return group?.memberId === medMemberId && group?.scheduleKind === "interval";
+      });
     }
 
     const scheduledMeds = medRows.filter((m) => m.scheduleKind === "scheduled");
     const intervalMeds = medRows.filter(
-      (m) => m.scheduleKind === "interval" && !isDelegatedToIntervalGroup(m.id),
+      (m) => m.scheduleKind === "interval" && !isDelegatedToIntervalGroup(m.id, m.memberId),
     );
     const prnMeds = medRows.filter((m) => isAsNeededMedScheduleKind(m.scheduleKind));
 
@@ -571,12 +572,20 @@ export function householdHealthRoutes(db: Database, env: Env) {
             and(
               eq(healthMedications.householdId, auth.householdId),
               eq(healthMedications.enabled, true),
+              isNull(healthMedications.deletedAt),
             ),
           ),
       ]);
       const medsById = new Map(allHouseholdMeds.map((m) => [m.id, m]));
+      const groupsById = new Map(groupRows.map((g) => [g.id, g]));
       for (const [groupId, medicationIds] of groupMemberIdsMap) {
-        const members = medicationIds.map((id) => medsById.get(id)).filter((m) => m !== undefined);
+        const groupOwnerMemberId = groupsById.get(groupId)?.memberId;
+        const members = medicationIds
+          .map((id) => medsById.get(id))
+          .filter(
+            (m): m is typeof healthMedications.$inferSelect =>
+              m !== undefined && (!groupOwnerMemberId || m.memberId === groupOwnerMemberId),
+          );
         groupMemberMedsMap.set(groupId, members);
       }
     }
@@ -632,7 +641,7 @@ export function householdHealthRoutes(db: Database, env: Env) {
         const dow = new Date(`${today}T12:00:00Z`).getUTCDay();
         if (!schedule.daysOfWeek.includes(dow)) continue;
       }
-      const claimedTimes = scheduledTimesClaimedByGroups(med.id);
+      const claimedTimes = scheduledTimesClaimedByGroups(med.id, med.memberId);
       for (const time of times) {
         const hhmm = time.length >= 5 ? time.slice(0, 5) : time;
         if (claimedTimes.has(hhmm)) continue; // this specific dose belongs to a group instead
@@ -1301,6 +1310,9 @@ export function householdHealthRoutes(db: Database, env: Env) {
     if (body.organizerExcluded !== undefined && typeof body.organizerExcluded !== "boolean") {
       return c.json({ error: "invalid_body" }, 400);
     }
+    if (body.sharedMemberIds !== undefined && !Array.isArray(body.sharedMemberIds)) {
+      return c.json({ error: "invalid_body" }, 400);
+    }
     if (body.form !== undefined && !isMedicationForm(body.form)) {
       return c.json({ error: "invalid_form" }, 400);
     }
@@ -1458,6 +1470,9 @@ export function householdHealthRoutes(db: Database, env: Env) {
     if (body.organizerExcluded !== undefined && typeof body.organizerExcluded !== "boolean") {
       return c.json({ error: "invalid_body" }, 400);
     }
+    if (body.sharedMemberIds !== undefined && !Array.isArray(body.sharedMemberIds)) {
+      return c.json({ error: "invalid_body" }, 400);
+    }
 
     let doseQuantities: DoseQuantities | undefined;
     if (body.doseQuantities !== undefined) {
@@ -1550,7 +1565,7 @@ export function householdHealthRoutes(db: Database, env: Env) {
       if (row.visibility === "household") {
         await replaceHealthMedicationShares(db, row.id, []);
       }
-      if (body.leaveAllGroups) {
+      if (body.leaveAllGroups || existing.memberId !== row.memberId) {
         await removeMedicationFromAllGroups(db, row.id);
       }
 

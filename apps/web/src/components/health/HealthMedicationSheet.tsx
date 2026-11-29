@@ -12,7 +12,11 @@ import {
   scheduleDraftToRequestBody,
   type MedScheduleDraft,
 } from "./MedScheduleEditor";
-import { isAsNeededMedScheduleKind, resolveDefaultMemberId } from "./health-helpers";
+import {
+  formatMedicationGroupOptionLabel,
+  isAsNeededMedScheduleKind,
+  resolveDefaultMemberId,
+} from "./health-helpers";
 import { formatPills, parseQuantityInput } from "./organizer-helpers";
 import { MEDICATION_FORMS, type HealthMedication, type MedicationFormValue, type MedicationGroupOption } from "./health-types";
 import { pharmacyErrorMessage } from "./pharmacy-helpers";
@@ -86,6 +90,8 @@ export function HealthMedicationSheet({
   const supplyKeyRef = useRef<string | null>(null);
   const assignedPharmacyRef = useRef<string | null>(null);
   const supplyVersionRef = useRef<number | null>(null);
+  const persistedMemberIdRef = useRef<string | null>(medication?.memberId ?? null);
+  const persistedGroupIdsRef = useRef<string[] | null>(medication?.groupIds ?? null);
 
   useEffect(() => {
     if (!open) return;
@@ -108,6 +114,8 @@ export function HealthMedicationSheet({
     supplyKeyRef.current = null;
     assignedPharmacyRef.current = null;
     supplyVersionRef.current = null;
+    persistedMemberIdRef.current = medication?.memberId ?? null;
+    persistedGroupIdsRef.current = medication?.groupIds ?? null;
   }, [open, medication, defaultMemberId]);
 
   // The directory for the picker: active pharmacies only. If listing fails the picker simply stays empty.
@@ -177,14 +185,19 @@ export function HealthMedicationSheet({
     try {
       let medicationId = medication?.id ?? createdIdRef.current ?? undefined;
       if (medicationId) {
-        await apiClient.patch(`/api/health/medications/${medicationId}`, body);
+        const patched = await apiClient.patch<{
+          medication?: { id: string; memberId?: string; groupIds?: string[] };
+        }>(`/api/health/medications/${medicationId}`, body);
+        persistedMemberIdRef.current = patched.medication?.memberId ?? memberId;
+        persistedGroupIdsRef.current = patched.medication?.groupIds ?? [];
       } else {
-        const created = await apiClient.post<{ medication: { id: string } }>(
-          "/api/health/medications",
-          body,
-        );
+        const created = await apiClient.post<{
+          medication: { id: string; memberId?: string; groupIds?: string[] };
+        }>("/api/health/medications", body);
         medicationId = created.medication.id;
         createdIdRef.current = medicationId;
+        persistedMemberIdRef.current = created.medication.memberId ?? memberId;
+        persistedGroupIdsRef.current = created.medication.groupIds ?? [];
       }
 
       // Pharmacy: create the typed one if there is one, then assign when it differs from what the
@@ -222,17 +235,29 @@ export function HealthMedicationSheet({
       // medication manager page. Switching to PRN drops every membership — a PRN med has no
       // shared due time to consolidate around (groups reject that schedule kind server-side too).
       if (medicationId) {
-        const previousGroupIds = new Set(medication?.groupIds ?? []);
+        const validGroupIdsForMember = new Set(
+          groups.filter((g) => g.memberId === memberId).map((g) => g.id),
+        );
+        const baselineMemberId = persistedMemberIdRef.current ?? medication?.memberId;
+        const baselineGroupIds = persistedGroupIdsRef.current ?? medication?.groupIds ?? [];
+        const previousGroupIds =
+          baselineMemberId === memberId
+            ? new Set(baselineGroupIds.filter((id) => validGroupIdsForMember.has(id)))
+            : new Set<string>();
         const desiredGroupIds = isAsNeededMedScheduleKind(scheduleResult.scheduleKind)
           ? new Set<string>()
-          : selectedGroupIds;
+          : new Set([...selectedGroupIds].filter((id) => validGroupIdsForMember.has(id)));
         for (const groupId of desiredGroupIds) {
           if (previousGroupIds.has(groupId)) continue;
           await apiClient.post(`/api/health/medication-groups/${groupId}/members`, { medicationId });
+          previousGroupIds.add(groupId);
+          persistedGroupIdsRef.current = [...previousGroupIds];
         }
-        for (const groupId of previousGroupIds) {
+        for (const groupId of [...previousGroupIds]) {
           if (desiredGroupIds.has(groupId)) continue;
           await apiClient.delete(`/api/health/medication-groups/${groupId}/members/${medicationId}`);
+          previousGroupIds.delete(groupId);
+          persistedGroupIdsRef.current = [...previousGroupIds];
         }
         if (!isAsNeededMedScheduleKind(scheduleResult.scheduleKind) && newGroupName.trim()) {
           await apiClient.post("/api/health/medication-groups", {
@@ -263,7 +288,17 @@ export function HealthMedicationSheet({
         {err ? <Alert variant="error">{err}</Alert> : null}
         <label className="block space-y-1 text-sm">
           <span>Member</span>
-          <Select value={memberId} onChange={(e) => setMemberId(e.target.value)}>
+          <Select
+            value={memberId}
+            onChange={(e) => {
+              const nextMemberId = e.target.value;
+              setMemberId(nextMemberId);
+              const validIds = new Set(
+                groups.filter((g) => g.memberId === nextMemberId).map((g) => g.id),
+              );
+              setSelectedGroupIds((prev) => new Set([...prev].filter((id) => validIds.has(id))));
+            }}
+          >
             {(memberChoices.length > 0 ? memberChoices : members).map((m) => (
               <option key={m.memberId} value={m.memberId}>
                 {m.label}
@@ -336,7 +371,7 @@ export function HealthMedicationSheet({
                             return next;
                           });
                         }}
-                        label={g.name}
+                        label={formatMedicationGroupOptionLabel(g, members)}
                       />
                     </li>
                   ))}

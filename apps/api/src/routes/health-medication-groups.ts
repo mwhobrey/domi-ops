@@ -122,6 +122,8 @@ async function logAllGroupMembers(
             and(
               inArray(healthMedications.id, memberIds),
               eq(healthMedications.householdId, input.group.householdId),
+              eq(healthMedications.memberId, input.group.memberId),
+              isNull(healthMedications.deletedAt),
               // A paused member stays in the group for when it's resumed, but "take all"
               // mustn't log a dose for it.
               eq(healthMedications.enabled, true),
@@ -274,14 +276,24 @@ export function healthMedicationGroupRoutes(db: Database, env: Env) {
     const allMemberIds = [...new Set([...groupMemberIdsMap.values()].flat())];
     const allMemberMeds =
       allMemberIds.length > 0
-        ? await db.select().from(healthMedications).where(inArray(healthMedications.id, allMemberIds))
+        ? await db
+            .select()
+            .from(healthMedications)
+            .where(and(inArray(healthMedications.id, allMemberIds), isNull(healthMedications.deletedAt)))
         : [];
     const medsById = new Map(allMemberMeds.map((m) => [m.id, m]));
+    const groupsById = new Map(groups.map((g) => [g.id, g]));
     const membersByGroup = new Map<string, (typeof healthMedications.$inferSelect)[]>();
     for (const [groupId, medicationIds] of groupMemberIdsMap) {
+      const groupOwnerMemberId = groupsById.get(groupId)?.memberId;
       membersByGroup.set(
         groupId,
-        medicationIds.map((id) => medsById.get(id)).filter((m) => m !== undefined),
+        medicationIds
+          .map((id) => medsById.get(id))
+          .filter(
+            (m): m is typeof healthMedications.$inferSelect =>
+              m !== undefined && (!groupOwnerMemberId || m.memberId === groupOwnerMemberId),
+          ),
       );
     }
     const aclBySubject = await loadHealthAclBySubjectForGrantee(db, auth.householdId, auth.memberId);
@@ -493,7 +505,16 @@ export function healthMedicationGroupRoutes(db: Database, env: Env) {
       const memberIds = groupMemberIdsMap.get(row.id) ?? [];
       const members =
         memberIds.length > 0
-          ? await db.select().from(healthMedications).where(inArray(healthMedications.id, memberIds))
+          ? await db
+              .select()
+              .from(healthMedications)
+              .where(
+                and(
+                  inArray(healthMedications.id, memberIds),
+                  eq(healthMedications.memberId, row.memberId),
+                  isNull(healthMedications.deletedAt),
+                ),
+              )
           : [];
       const shareMap = await loadHealthMedicationGroupShareMap(
         db,

@@ -41,21 +41,26 @@
     "qa:hosted:providers": "node scripts/hosted-qa/run.mjs providers"
   },
   "devDependencies": {
-    "@aws-sdk/client-s3": "3.1167.0",
+    "@aws-sdk/client-s3": "3.1173.0",
     "node-gyp": "^13.1.0",
     "playwright": "^1.65.0",
-    "turbo": "^2.11.11",
+    "turbo": "^2.11.13",
     "typescript": "^5.8.3",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.1"
   },
   "engines": {
     "node": ">=20"
   },
   "overrides": {
     "drizzle-orm": "^0.45.4",
+    "postgres": "^4.1.1",
     "esbuild": "^0.28.1",
     "prisma": "^7.0.0",
     "@grpc/grpc-js": "1.13.6",
     "zod@^4.0.0": "4.6.7"
+  },
+  "dependencies": {
+    "minimatch": "^11.0.8",
+    "typescript-eslint": "^8.73.0"
   }
 }

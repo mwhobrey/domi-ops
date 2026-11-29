@@ -33,7 +33,11 @@ import { deliverWebPush } from "./push-delivery.js";
 
 // No real push: a call to deliverWebPush is the "a push was sent" signal, and web-push itself is stubbed.
 vi.mock("./push-delivery.js", () => ({ deliverWebPush: vi.fn(async () => undefined) }));
-vi.mock("web-push", () => ({ default: { setVapidDetails: vi.fn() } }));
+vi.mock("web-push", () => ({
+  setVapidDetails: vi.fn(),
+  sendNotification: vi.fn(async () => undefined),
+  default: { setVapidDetails: vi.fn(), sendNotification: vi.fn(async () => undefined) },
+}));
 
 const TEST_URL = process.env.HOSTED_TEST_DATABASE_URL ?? process.env.DATABASE_URL;
 const maybeDescribe = TEST_URL ? describe : describe.skip;

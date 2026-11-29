@@ -2,7 +2,7 @@ import type { Env } from "@domi-ops/config";
 import type { Database } from "@domi-ops/db";
 import { householdMembers, pushSubscriptions, userNotifications } from "@domi-ops/db";
 import { and, eq, inArray, isNull } from "drizzle-orm";
-import webpush from "web-push";
+import { setVapidDetails } from "web-push";
 import { deliverWebPush, type WebPushPayload } from "./push-delivery.js";
 
 function webPushConfigured(env: Env): boolean {
@@ -114,7 +114,7 @@ export async function deliverUserNotification(
 
   if (!anyPushConfigured(env)) return;
   if (webPushConfigured(env)) {
-    webpush.setVapidDetails(
+    setVapidDetails(
       env.VAPID_SUBJECT!,
       env.VAPID_PUBLIC_KEY!,
       env.VAPID_PRIVATE_KEY!,
@@ -166,7 +166,7 @@ export async function deliverUserNotificationToSubscriptions(
 
   if (!anyPushConfigured(env) || input.subscriptions.length === 0) return;
   if (webPushConfigured(env)) {
-    webpush.setVapidDetails(
+    setVapidDetails(
       env.VAPID_SUBJECT!,
       env.VAPID_PUBLIC_KEY!,
       env.VAPID_PRIVATE_KEY!,

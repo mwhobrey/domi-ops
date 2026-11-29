@@ -1,5 +1,46 @@
 # Current state
 
+## Health Medications & Group Isolation — Milestone 1 (#382, #383, #389, #397; 2026-11-28)
+
+- Reassigning a medication's `memberId` in `PATCH /api/health/medications/:id` now clears existing
+  `health_medication_group_members` rows so a medication never lingers in another household member's
+  group. Group member queries in `GET /api/health/medication-groups`, `PATCH /api/health/medication-groups/:id`,
+  `logAllGroupMembers`, `GET /api/health/glance`, and `scanHealthMedReminders` also enforce
+  `m.memberId === group.memberId` and `isNull(healthMedications.deletedAt)`.
+- `HealthMedicationSheet` now prunes selected group IDs synchronously when the member selector changes
+  and labels group options with both the member name (in multi-person households) and schedule summary
+  (`Morning · Ally (08:00)`) so duplicate group names across household members are never ambiguous.
+- The `Individual medications` section in `MedicationManagerClient` now serves as a complete,
+  deduplicated, alphabetically sorted master directory of all medications for the selected person
+  (including grouped ones), with filter pills (`All`, `Grouped`, `Standalone`, `As needed`, `Paused`),
+  search by medication or group name, inline group membership badges, and full `Pause`/`Edit`/`Delete`
+  actions.
+- `ChecksManagerClient` now provides a member filter bar matching the rest of the Health tabs and passes
+  the active member into `HealthCheckSheet` and `HealthCheckGroupSheet`.
+- `OrganizerScheduleStep` now uses `useHouseholdToday()` instead of device-local `new Date().toLocaleDateString("en-CA")`
+  for its default anchor date.
+
+## Dependency maintenance (2026-11-28)
+
+- Bundled the six open Dependabot pull requests (#370, #371, #372, #373, #376, #377):
+  maintenance group (Better Auth cohort `1.7.27`, `better-call` `1.4.6`, `@sentry/*`
+  `11.16.0`, `@aws-sdk/*` `3.1173.0`, `@hono/node-server` `2.1.11`, `hono` `4.13.19`,
+  `bullmq` `6.7.8`, `lucide-react` `1.77.0`, `recharts` `3.11.0`, `stripe` `23.2.0`,
+  `nodemailer` `10.6.1`, `isomorphic-dompurify` `4.8.0`, `tailwind-merge` `3.7.1`,
+  `jose` `6.2.18`, `turbo` `2.11.13`, `vitest` `5.1.1`), security/tooling (`minimatch`
+  `11.0.8` for GHSA-cf2h-pxjq-68xw and `typescript-eslint` `8.73.0`), and major runtime
+  upgrades (`postgres` `4.1.1`, `web-push` `4.0.0`, `@revenuecat/purchases-capacitor`
+  `14.1.2`, `better-sqlite3` `13.2.0`).
+- Added a root `"postgres": "^4.1.1"` override so `drizzle-orm` and workspace packages
+  resolve a single unified `postgres@4.1.1` instance instead of splitting types against
+  an older peer entry.
+- Added `python3 make g++` to the `apps/www/Dockerfile` builder stage (matching `api`,
+  `web`, `worker`, and `import` Dockerfiles) so `better-sqlite3@13.2.0` compiles from
+  source during `npm ci` on `node:22-alpine` when musl prebuilds are absent.
+- Regenerated `package-lock.json` from a clean manifest-only directory; verified zero
+  vulnerabilities, clean `npm ls` peer deduplication, all 12 workspace typechecks, lint,
+  and 1,729 unit tests.
+
 ## ChatGPT incremental consent (2026-11-17)
 
 - The enabled published ChatGPT CIMD client can discover eligible static tool

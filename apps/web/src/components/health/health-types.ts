@@ -172,6 +172,8 @@ export interface MedicationGroupOption {
   id: string;
   memberId: string;
   name: string;
+  scheduleKind?: "scheduled" | "interval";
+  schedule?: Record<string, unknown>;
 }
 
 export interface PendingGroupDose {
