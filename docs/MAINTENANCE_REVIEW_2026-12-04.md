@@ -10,6 +10,12 @@
   the root override to ^4.2.0 and explicitly updates the lock, leaving one 4.2.0
   resolution for Drizzle and every workspace. A plain lock-only install preserved
   the stale root entry; a targeted postgres update removed it.
+- The same batch retained nested Better Auth 1.7.28 lock entries despite 1.7.29
+  manifest pins. Node 24 Docker installs rejected the lock; Node 22 accepted it.
+  Regenerating in a clean manifest-only Node 24 environment removed the stale
+  entries. A fresh Node 24 install using the API image's partial manifest layout
+  passed lock validation with lifecycle scripts disabled; full image builds remain
+  separate CI checks.
 - The current alert count is 16 open tar advisories in the root lockfile; the
   eight-alert count below is the earlier December 4 observation. Upstream node-gyp
   and Capacitor CLI still require tar 7. No incompatible override was added.
