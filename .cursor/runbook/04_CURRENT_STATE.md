@@ -3,7 +3,8 @@
 ## December 4 maintenance review
 
 - Dependency consolidation covers Dependabot #400, #401 and #402. ioredis 6 defaults
-  to RESP3; API caches/OAuth state and BullMQ connections explicitly retain RESP2.
+  to RESP3; API caches/OAuth state, the worker and the calendar-sync queue producer
+  explicitly retain RESP2. The one-off legacy-job cleanup script is unchanged.
 - The lockfile patches minimatch to 11.0.10 and websocket-driver to 0.8.3.
 - RevenueCat #403 remains separate pending native builds and sandbox purchase /
   existing-subscriber checks. The iOS shell already uses Swift Package Manager.
