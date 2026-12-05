@@ -60,6 +60,7 @@
     "zod@^4.0.0": "4.6.7"
   },
   "dependencies": {
+    "ioredis": "^6.1.1",
     "minimatch": "^11.0.8",
     "typescript-eslint": "^8.73.0"
   }

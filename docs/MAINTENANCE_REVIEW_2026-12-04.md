@@ -16,6 +16,12 @@
   entries. A fresh Node 24 install using the API image's partial manifest layout
   passed lock validation with lifecycle scripts disabled; full image builds remain
   separate CI checks.
+- Regeneration also removed BullMQ's root optional Redis peer while leaving
+  workspace-local ioredis installations. Loading ioredis relative to hoisted
+  BullMQ reproduced MODULE_NOT_FOUND. Declaring the existing driver at the root
+  restores resolution; a CI regression check exercises that lookup and constructs
+  a lazy client without opening a network connection. The legacy cleanup script
+  explicitly retains RESP2 now that BullMQ resolves ioredis 6.
 - The current alert count is 16 open tar advisories in the root lockfile; the
   eight-alert count below is the earlier December 4 observation. Upstream node-gyp
   and Capacitor CLI still require tar 7. No incompatible override was added.

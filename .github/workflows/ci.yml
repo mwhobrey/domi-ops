@@ -66,6 +66,9 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      - name: Redis driver resolution
+        run: node --test scripts/redis-driver.test.mjs
+
       - name: Lint
         run: npm run lint
 

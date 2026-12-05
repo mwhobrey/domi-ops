@@ -13,6 +13,10 @@
   1.7.29 manifest pins. Regenerating from a manifest-only snapshot with Node 24's
   npm removed them. Validate the partial Docker workspace layout as well as a
   full Node 22 install; the two installers did not reject the same stale lock.
+- BullMQ loads its optional ioredis driver relative to its own installation.
+  The deduplicated lock hoists BullMQ, so root dependencies declare ioredis too;
+  workspace-only installations left the worker unable to load it. CI checks
+  resolution from BullMQ's location. The legacy cleanup script also retains RESP2.
 - GitHub now reports 16 tar alerts in the root lockfile. Upstream node-gyp and
   Capacitor CLI still require tar 7; the incompatible tar 8 override remains out.
 
