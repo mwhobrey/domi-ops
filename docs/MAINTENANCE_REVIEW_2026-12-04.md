@@ -83,6 +83,13 @@ Sources: [ioredis 6 changes](https://github.com/redis/ioredis/releases/tag/v6.0.
    (#391), notes (#395), calendar (#388) and goals (#387). These are scoped feature
    work after the urgent maintenance and confirmed bug above, not all required for
    this dependency pass.
+5. **Linear hygiene:** twelve issues remain In Progress. Urgent WHO-449 and WHO-450
+   still show that state despite merged fixes #243/#244 and the published v0.8.3
+   release on October 7. Reconcile tracker state with acceptance evidence rather
+   than reopening old implementation work. WHO-288/289/290 (native auth, push and
+   IAP) also remain high-priority Todo; verify device/provider acceptance before
+   deciding whether they are unfinished or stale. Assistant integration follow-ups
+   WHO-478/479/489/511/512 remain In Progress.
 
 The latest main CI passed all required jobs. All four original dependency PRs also
 passed their CI jobs individually; consolidation requires fresh combined checks.
