@@ -35,7 +35,7 @@ const KNOWN_SCHEDULER_KEYS = new Set([
 ]);
 
 const SYNC_QUEUE = "domi-ops-calendar-sync";
-const queue = new Queue(SYNC_QUEUE, { connection: { url: redisUrl } });
+const queue = new Queue(SYNC_QUEUE, { connection: { url: redisUrl, protocol: 2 } });
 
 try {
   const schedulers = await queue.getJobSchedulers();

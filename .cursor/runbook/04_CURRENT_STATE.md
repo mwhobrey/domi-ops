@@ -1,5 +1,25 @@
 # Current state
 
+## December 5 maintenance follow-up
+
+- Security PR #405 merged: the isolated MCP compatibility harness now resolves
+  cross-spawn 7.1.2. Its failed consent-test job passed on the single rerun.
+- The next maintenance group (#406) split postgres.js 4.1.1 at the root from
+  4.2.0 inside DB/import workspaces, breaking Drizzle's SQL client types. Align
+  the override and lockfile to one version; clean-install checks remain required.
+  Changing the override alone did not refresh npm 10's stale lock. A targeted
+  `npm update postgres --package-lock-only --ignore-scripts` removed the duplicates.
+- That batch also retained stale nested Better Auth 1.7.28 entries alongside
+  1.7.29 manifest pins. Regenerating from a manifest-only snapshot with Node 24's
+  npm removed them. Validate the partial Docker workspace layout as well as a
+  full Node 22 install; the two installers did not reject the same stale lock.
+- BullMQ loads its optional ioredis driver relative to its own installation.
+  The deduplicated lock hoists BullMQ, so root dependencies declare ioredis too;
+  workspace-only installations left the worker unable to load it. CI checks
+  resolution from BullMQ's location. The legacy cleanup script also retains RESP2.
+- GitHub now reports 16 tar alerts in the root lockfile. Upstream node-gyp and
+  Capacitor CLI still require tar 7; the incompatible tar 8 override remains out.
+
 ## December 4 maintenance review
 
 - Dependency consolidation covers Dependabot #400, #401 and #402. ioredis 6 defaults
