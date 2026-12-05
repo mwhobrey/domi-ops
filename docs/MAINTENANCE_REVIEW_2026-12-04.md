@@ -1,5 +1,22 @@
 # Maintenance review — December 4, 2026
 
+## December 5 continuation
+
+- Security PR #405 merged after its failed MCP job passed on the single rerun.
+  Its isolated harness lockfile patches cross-spawn to 7.1.2; GitHub reports the
+  three related security alerts fixed.
+- Newly opened maintenance PR #406 fails typecheck because it leaves postgres.js
+  4.1.1 at the root and adds 4.2.0 inside DB/import workspaces. The follow-up aligns
+  the root override to ^4.2.0 and explicitly updates the lock, leaving one 4.2.0
+  resolution for Drizzle and every workspace. A plain lock-only install preserved
+  the stale root entry; a targeted postgres update removed it.
+- The current alert count is 16 open tar advisories in the root lockfile; the
+  eight-alert count below is the earlier December 4 observation. Upstream node-gyp
+  and Capacitor CLI still require tar 7. No incompatible override was added.
+- RevenueCat #403 still needs native and sandbox/subscriber verification. Sentry
+  root causes, issue #385, scanning coverage and tracker reconciliation remain
+  follow-ups from the original review. No deployment is part of this continuation.
+
 Baseline: `733c46532172ac83a2d8b13d8392dcb6bff05e5e`, matching origin/main at review.
 This review does not establish deployment or provider marketplace status.
 
