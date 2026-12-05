@@ -1,5 +1,17 @@
 # Current state
 
+## December 4 maintenance review
+
+- Dependency consolidation covers Dependabot #400, #401 and #402. ioredis 6 defaults
+  to RESP3; API caches/OAuth state and BullMQ connections explicitly retain RESP2.
+- The lockfile patches minimatch to 11.0.10 and websocket-driver to 0.8.3.
+- RevenueCat #403 remains separate pending native builds and sandbox purchase /
+  existing-subscriber checks. The iOS shell already uses Swift Package Manager.
+- Eight GitHub tar alerts remain blocked by node-gyp and Capacitor CLI requiring
+  tar 7. Do not force tar 8: node-gyp pipes downloads to tar.extract(), while tar 8
+  removes the Node stream API. See the dated maintenance review below.
+- Review findings and remaining gates: [maintenance review](../../docs/MAINTENANCE_REVIEW_2026-12-04.md).
+
 ## Health Trends & Cross-Correlation Makeover — Milestone 2 (#384, #390; 2026-11-28)
 
 - Evolved `VitalsMedicationExplorer` into a multi-metric **Cross-Compare & Correlation Explorer** backed by

@@ -9,7 +9,7 @@ let queue: Queue<{ name: SyncJobName; payload: SyncJobPayload }> | null = null;
 
 export function getSyncQueue(redisUrl: string): Queue<{ name: SyncJobName; payload: SyncJobPayload }> {
   if (!queue) {
-    queue = new Queue(SYNC_QUEUE, { connection: { url: redisUrl } });
+    queue = new Queue(SYNC_QUEUE, { connection: { url: redisUrl, protocol: 2 } });
   }
   return queue;
 }

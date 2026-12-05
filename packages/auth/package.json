@@ -22,13 +22,13 @@
     "mcp:client": "node dist/mcp-client-cli.js"
   },
   "dependencies": {
-    "@better-auth/cimd": "1.7.27",
-    "@better-auth/core": "1.7.27",
-    "@better-auth/oauth-provider": "1.7.27",
+    "@better-auth/cimd": "1.7.28",
+    "@better-auth/core": "1.7.28",
+    "@better-auth/oauth-provider": "1.7.28",
     "@domi-ops/config": "*",
     "@domi-ops/crypto": "*",
     "@domi-ops/db": "*",
-    "better-auth": "1.7.27",
+    "better-auth": "1.7.28",
     "better-call": "1.4.6",
     "drizzle-orm": "^0.45.4",
     "nodemailer": "^10.6.1"

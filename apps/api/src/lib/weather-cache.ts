@@ -13,7 +13,7 @@ let redisClient: Redis | null = null;
 
 function getRedis(redisUrl: string): Redis {
   if (!redisClient) {
-    redisClient = new Redis(redisUrl, { maxRetriesPerRequest: 2, lazyConnect: true });
+    redisClient = new Redis(redisUrl, { protocol: 2, maxRetriesPerRequest: 2, lazyConnect: true });
   }
   return redisClient;
 }
