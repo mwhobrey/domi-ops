@@ -28,7 +28,7 @@
   "dependencies": {
     "@domi-ops/config": "*",
     "@domi-ops/crypto": "*",
-    "better-auth": "1.7.27",
+    "better-auth": "1.7.28",
     "drizzle-orm": "^0.45.4",
     "postgres": "^4.1.1"
   },

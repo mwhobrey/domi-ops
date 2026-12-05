@@ -82,7 +82,7 @@ const worker = new Worker<{ name: SyncJobName; payload: SyncJobPayload }>(
 
     return runHouseholdSyncJob(db, env, name, payload);
   },
-  { connection: { url: redisUrl } },
+  { connection: { url: redisUrl, protocol: 2 } },
 );
 
 worker.on("completed", (job) => {
