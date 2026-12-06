@@ -44,7 +44,9 @@ jobs:
           context: .
           file: ${{ matrix.dockerfile }}
           push: false
-          build-args: ${{ matrix.build_args }}
+          build-args: |
+            ${{ matrix.build_args }}
+            SENTRY_RELEASE=domi-ops@${{ github.sha }}
           cache-from: type=gha,scope=ci-${{ matrix.name }},ignore-error=true
           cache-to: type=gha,scope=ci-${{ matrix.name }},mode=max,ignore-error=true
 

@@ -22,6 +22,8 @@ RUN npx turbo run build --filter=@domi-ops/worker...
 FROM node:24-alpine
 WORKDIR /app
 ENV NODE_ENV=production
+ARG SENTRY_RELEASE=domi-ops@unversioned
+ENV SENTRY_RELEASE=$SENTRY_RELEASE
 COPY --from=builder --chown=node:node /app/apps/worker/dist ./apps/worker/dist
 COPY --from=builder --chown=node:node /app/apps/worker/package.json ./apps/worker/
 COPY --from=builder --chown=node:node /app/apps/worker/node_modules ./apps/worker/node_modules
@@ -30,4 +32,4 @@ COPY --from=builder --chown=node:node /app/node_modules ./node_modules
 COPY --from=builder --chown=node:node /app/package.json ./
 RUN cd /app/apps/worker && node --input-type=module -e "await import('@sentry/node')"
 USER node
-CMD ["node", "apps/worker/dist/index.js"]
+CMD ["node", "--enable-source-maps", "apps/worker/dist/index.js"]

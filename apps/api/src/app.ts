@@ -1,4 +1,6 @@
 import { Hono } from "hono";
+import * as Sentry from "@sentry/node";
+import { diagnosticRoute } from "@domi-ops/config/diagnostics";
 import { cors } from "hono/cors";
 import { createBetterAuth } from "@domi-ops/auth";
 import { isHostedDeployment, isModuleEnabled, type Env } from "@domi-ops/config";
@@ -104,7 +106,10 @@ export function createApplication(env: Env, options: { stripeFactory?: Parameter
   app.onError((err, c) => {
     // A malformed id from the client (e.g. /events/not-a-uuid) is a 400, not a server fault.
     if (isInvalidInputError(err)) return c.json({ error: "invalid_input" }, 400);
-    console.error(`[domi-ops api] unhandled error on ${c.req.method} ${c.req.path}:`, err);
+    Sentry.withScope((scope) => {
+      scope.setTags({ operation: "http.request", route: diagnosticRoute(c.req.path) ?? "/api", "http.method": c.req.method, "http.status_code": "500" });
+      console.error(`[domi-ops api] unhandled error on ${c.req.method} ${c.req.path}:`, err);
+    });
     return c.json({ error: "internal_error" }, 500);
   });
 
@@ -259,6 +264,7 @@ export function createApplication(env: Env, options: { stripeFactory?: Parameter
       drive: isModuleEnabled(env, "drive"),
       health: isModuleEnabled(env, "health"),
       core: isModuleEnabled(env, "core"),
+      goals: isModuleEnabled(env, "goals"),
     }),
   );
 

@@ -7,7 +7,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { cn } from "../lib/cn";
 import { ApiError, apiClient } from "../lib/client-api";
 import type { CalendarEventView } from "../lib/calendar-utils";
-import { addMonths, isOverlayEvent, monthRange, startOfMonth } from "../lib/calendar-utils";
+import { addMonths, collapseCheckOverlaysForMonth, isOverlayEvent, monthRange, parseLocalDate, startOfMonth } from "../lib/calendar-utils";
+import { useHouseholdToday } from "./HouseholdTimeProvider";
 import { tempUnitSuffix } from "../lib/home-status";
 import { dayWeatherSummary, matchSlotForEvent } from "../lib/weather-hourly-match";
 import { useWeatherForecast } from "../lib/use-weather-forecast";
@@ -17,7 +18,8 @@ import { Alert, Button, Card, CardBody, CardHeader, SectionHeader, Sheet, Skelet
 
 export function DashboardMonthCalendar({ compact = false }: { compact?: boolean }) {
   const router = useRouter();
-  const [monthStart, setMonthStart] = useState(() => startOfMonth(new Date()));
+  const today = useHouseholdToday();
+  const [monthStart, setMonthStart] = useState(() => startOfMonth(parseLocalDate(today)));
   const [events, setEvents] = useState<CalendarEventView[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -106,7 +108,7 @@ export function DashboardMonthCalendar({ compact = false }: { compact?: boolean 
               >
                 Prev
               </Button>
-              <Button variant="secondary" size="sm" onClick={() => setMonthStart(startOfMonth(new Date()))}>
+              <Button variant="secondary" size="sm" onClick={() => setMonthStart(startOfMonth(parseLocalDate(today)))}>
                 Today
               </Button>
               <Button
@@ -142,7 +144,7 @@ export function DashboardMonthCalendar({ compact = false }: { compact?: boolean 
             <>
               <CalendarMonthView
                 monthStart={monthStart}
-                events={events}
+                events={collapseCheckOverlaysForMonth(events)}
                 compact={compact}
                 onDaySelect={(date) => {
                   setSelectedDate(date);

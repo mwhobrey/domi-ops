@@ -1,20 +1,20 @@
 "use client";
 
 import { useEffect } from "react";
-import { DIAGNOSTIC_DATA_COLLECTION, scrubDiagnosticEvent } from "@domi-ops/config/diagnostics";
+import { DIAGNOSTIC_DATA_COLLECTION, scrubDiagnosticBreadcrumb, scrubDiagnosticEvent } from "@domi-ops/config/diagnostics";
 
 // The SDK is imported on demand: every page ships this component, and the SDK is tens of KB
 // gzipped that nothing needs until a DSN resolves (and never, on installs without one).
 type SentryModule = typeof import("@sentry/nextjs");
 
-async function resolveBrowserDsn(hint?: string | null): Promise<string | null> {
+async function resolveBrowserDsn(hint?: string | null): Promise<{ dsn: string; release?: string } | null> {
   const baked = hint?.trim() || process.env.NEXT_PUBLIC_SENTRY_DSN?.trim() || "";
-  if (baked) return baked;
+  if (baked) return { dsn: baked, release: process.env.NEXT_PUBLIC_SENTRY_RELEASE };
   try {
     const res = await fetch("/config/sentry", { cache: "no-store" });
     if (!res.ok) return null;
-    const body = (await res.json()) as { dsn?: string | null };
-    return body.dsn?.trim() || null;
+    const body = (await res.json()) as { dsn?: string | null; release?: string };
+    return body.dsn?.trim() ? { dsn: body.dsn.trim(), release: body.release } : null;
   } catch {
     return null;
   }
@@ -34,15 +34,22 @@ function loadBrowserSentry(hint?: string | null): Promise<SentryModule | null> {
     const Sentry = await import("@sentry/nextjs");
     if (!Sentry.getClient()) {
       Sentry.init({
-        dsn: resolved,
+        dsn: resolved.dsn,
+        release: resolved.release ?? process.env.NEXT_PUBLIC_SENTRY_RELEASE,
         environment: process.env.NODE_ENV,
         integrations: [Sentry.captureConsoleIntegration({ levels: ["error"] })],
-        maxBreadcrumbs: 0, tracesSampleRate: 0, attachStacktrace: true,
+        maxBreadcrumbs: 15, tracesSampleRate: 0, attachStacktrace: true,
+        beforeBreadcrumb: scrubDiagnosticBreadcrumb,
         dataCollection: DIAGNOSTIC_DATA_COLLECTION,
         ignoreSpans: [/.*/],
         tracePropagationTargets: [],
         beforeSendLog: () => null, beforeSendMetric: () => null,
-        beforeSend: (event, hint) => { hint.attachments = []; return scrubDiagnosticEvent(event); },
+        beforeSend: (event, hint) => {
+          hint.attachments = [];
+          return scrubDiagnosticEvent(event, hint, {
+            service: "web.browser", assetOrigin: window.location.origin, route: window.location.pathname,
+          });
+        },
       });
     }
     return Sentry;
@@ -75,5 +82,5 @@ export function SentryClientInit({ dsn }: { dsn?: string | null }) {
 /** Shared by error boundaries: reports the error once the SDK is up (no-op without a DSN). */
 export async function captureBrowserException(error: unknown): Promise<void> {
   const Sentry = await loadBrowserSentry(null);
-  Sentry?.captureException(error);
+  Sentry?.captureException(error, { tags: { operation: "browser.boundary" } });
 }
