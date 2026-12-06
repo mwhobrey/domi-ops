@@ -16,7 +16,7 @@ This file starts tracking from 2026-08-30. Earlier history lives in `git log` an
 
 ### Fixed
 
-- The Parent demo shortcut preserves the attendance Records destination. Demo household reseeding now creates its own non-Stripe entitlement so hosted demo writes are available; ordinary household billing checks are unchanged.
+- The Parent demo shortcut preserves the attendance Records destination. The shared hosted demo keeps its existing read-only access while operators refresh the fictional attendance data.
 - Demo resets delete only accounts belonging to the Rivera demo household and refuse to reset if one also belongs to another household. Matching names elsewhere no longer trigger account deletion.
 
 ## [0.14.0] - 2026-12-05
