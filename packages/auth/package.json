@@ -31,7 +31,7 @@
     "better-auth": "1.7.29",
     "better-call": "1.4.6",
     "drizzle-orm": "^0.45.4",
-    "nodemailer": "^10.6.2"
+    "nodemailer": "^10.6.3"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",
