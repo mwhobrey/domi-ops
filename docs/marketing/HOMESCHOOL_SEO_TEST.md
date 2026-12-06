@@ -20,7 +20,7 @@ Capture total impressions first, then clicks, average position, and query rows a
 
 | Receipt | Value |
 | --- | --- |
-| Baseline dates, filters, export, impressions | November 7–December 4, 2026; domain property `domi-ops.com`, Web, exact page `https://domi-ops.com/homeschool`, no other filters; 0 impressions, 0 clicks; query table says No data. Observed December 6 before deployment. CSV export clicked, download verification pending. |
+| Baseline dates, filters, export, impressions | November 7–December 4, 2026; domain property `domi-ops.com`, Web, exact page `https://domi-ops.com/homeschool`, no other filters; 0 impressions, 0 clicks; query table says No data. Observed December 6 before deployment. Verified CSV export: [baseline ZIP](evidence/homeschool-baseline-2026-12-06.zip), 28 daily rows with zero impressions and clicks; Filters.csv preserves the exact page and search type. |
 | Deployment commit and time | Pending approved PR/release |
 | Live verification | Pending deployment |
 | One indexing request time/result | Pending live verification |
