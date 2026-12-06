@@ -51,7 +51,7 @@ services:
     # for hosted (admin connection string, before every deploy that ships one — see
     # deploy/HOSTED_BETA_SETUP.md and the header of deploy/deploy-hosted.sh), so this
     # entrypoint's auto-migrate was always redundant here, not just broken.
-    entrypoint: ["node", "apps/api/dist/index.js"]
+    entrypoint: ["node", "--enable-source-maps", "apps/api/dist/index.js"]
     restart: unless-stopped
     env_file: .env
     environment:

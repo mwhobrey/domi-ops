@@ -32,6 +32,8 @@ const publicAppUrl = process.env.PUBLIC_APP_URL ?? "http://localhost:3000";
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  // This repository is public; code-only maps let Sentry symbolize browser errors without an upload token.
+  productionBrowserSourceMaps: true,
   /**
    * Off: Caddy (deploy/Caddyfile*.example, `encode gzip zstd`) already compresses every response.
    * Next's own compression wraps the response so that each proxied /api rewrite stacks "close"
@@ -47,6 +49,7 @@ const nextConfig: NextConfig = {
     NEXT_PUBLIC_APP_URL: publicAppUrl,
     PUBLIC_APP_URL: publicAppUrl,
     NEXT_PUBLIC_DEMO_MODE: process.env.DEMO_MODE === "true" ? "true" : "false",
+    NEXT_PUBLIC_SENTRY_RELEASE: process.env.SENTRY_RELEASE ?? "domi-ops@unversioned",
     /** RevenueCat public SDK keys — only used inside the Capacitor shell (WHO-290). */
     NEXT_PUBLIC_REVENUECAT_IOS_KEY: process.env.NEXT_PUBLIC_REVENUECAT_IOS_KEY ?? "",
     NEXT_PUBLIC_REVENUECAT_ANDROID_KEY: process.env.NEXT_PUBLIC_REVENUECAT_ANDROID_KEY ?? "",

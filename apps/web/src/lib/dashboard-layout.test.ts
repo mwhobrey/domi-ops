@@ -51,15 +51,20 @@ describe("hydrateDashboardLayout", () => {
 });
 
 describe("visibleDashboardLayout", () => {
-  it("omits the conflict checker when calendar is off", () => {
+  it("omits every calendar card when calendar is off", () => {
     const available = availableDashboardCards({ calendarModuleEnabled: false });
     expect(visibleDashboardLayout(DEFAULT_DASHBOARD_LAYOUT, available)).toEqual([
       "glance",
-      "agenda",
       "weather",
       "household",
-      "month",
     ]);
+  });
+
+  it("restores calendar cards in their saved positions when the module is enabled", () => {
+    const saved = mergeDashboardLayout(["month", "household", "agenda", "weather", "conflicts", "glance"]);
+    expect(visibleDashboardLayout(saved, availableDashboardCards({ calendarModuleEnabled: false })))
+      .toEqual(["household", "weather", "glance"]);
+    expect(visibleDashboardLayout(saved, availableDashboardCards({ calendarModuleEnabled: true }))).toEqual(saved);
   });
 });
 
@@ -73,8 +78,8 @@ describe("applyVisibleReorder", () => {
     const nextVisible: DashboardCardId[] = ["household", ...visible.filter((id) => id !== "household")];
     expect(applyVisibleReorder(full, nextVisible)).toEqual([
       "household",
-      "glance",
       "agenda",
+      "glance",
       "conflicts",
       "weather",
       "month",

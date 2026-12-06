@@ -15,7 +15,7 @@ export default function GlobalError({
   reset: () => void;
 }) {
   useEffect(() => {
-    console.error("[domi-ops web] fatal error:", error);
+    console.log("[domi-ops web] fatal error:", error);
     void captureBrowserException(error);
   }, [error]);
 

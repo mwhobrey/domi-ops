@@ -1,4 +1,5 @@
 import * as Sentry from "@sentry/nextjs";
+import { diagnosticRoute } from "@domi-ops/config/diagnostics";
 
 /**
  * WHO-292 — register Sentry for Next server/edge. Client init is in SentryClientInit
@@ -14,4 +15,9 @@ export async function register() {
   }
 }
 
-export const onRequestError = Sentry.captureRequestError;
+export const onRequestError: typeof Sentry.captureRequestError = (error, request, context) => {
+  Sentry.withScope((scope) => {
+    scope.setTags({ operation: "next.request", route: diagnosticRoute(request.path) ?? "/", "http.method": request.method, "http.status_code": "500" });
+    Sentry.captureRequestError(error, request, context);
+  });
+};

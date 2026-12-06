@@ -1,5 +1,19 @@
 # Current state
 
+## December 5 dashboard and Sentry follow-up
+
+- Dashboard #385 fixes cover disabled calendar cards, household month selection,
+  repeated check overlays, and the goals module flag.
+- Sentry now retains classified error codes, release/service/module-route tags,
+  sanitized HTTP breadcrumbs and code locations. Browser maps are public code-only
+  assets (this repository is public); server maps stay in images and Node resolves
+  them locally, including the hosted API entrypoint override.
+- Live synthetic verification confirmed browser TypeScript source lines, safe
+  tags/breadcrumbs, zero attachments, and an explicit anonymous IP without inferred
+  geography. The five old production issues remain open: their stripped events
+  cannot establish a cause. These changes still require deployment and a check
+  against the deployed revision. See `docs/SENTRY_DIAGNOSTICS.md`.
+
 ## December 5 maintenance follow-up
 
 - Security PR #405 merged: the isolated MCP compatibility harness now resolves

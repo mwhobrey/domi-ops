@@ -96,10 +96,9 @@ worker.on("failed", (job, err) => {
   // for triage than console.error's free text would be); this line stays for local log
   // visibility only.
   console.log(`Job ${job?.id} failed:`, err);
-  // Per-household jobs (health reminders) carry their household so a failure is attributable.
+  // Job names identify the operation without attaching household or medication identifiers.
   Sentry.captureException(err, {
-    tags: { jobName: job?.data.name },
-    extra: { householdId: job?.data.payload.householdId },
+    tags: { operation: "queue.job", jobName: job?.data.name },
   });
 });
 

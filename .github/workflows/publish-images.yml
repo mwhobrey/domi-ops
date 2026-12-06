@@ -81,7 +81,9 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          build-args: ${{ matrix.build_args }}
+          build-args: |
+            ${{ matrix.build_args }}
+            SENTRY_RELEASE=domi-ops@${{ github.sha }}
           # ignore-error: cache API timeouts (results-receiver) should not fail the build
           cache-from: type=gha,ignore-error=true
           cache-to: type=gha,mode=max,ignore-error=true

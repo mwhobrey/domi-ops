@@ -12,7 +12,7 @@ export default function Error({
   reset: () => void;
 }) {
   useEffect(() => {
-    console.error("[domi-ops web] unhandled error:", error);
+    console.log("[domi-ops web] unhandled error:", error);
     void captureBrowserException(error);
   }, [error]);
 

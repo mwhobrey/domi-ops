@@ -112,7 +112,11 @@ export function hydrateDashboardLayout(saved: DashboardLayoutSaved | string[] | 
 
 export function availableDashboardCards(opts: { calendarModuleEnabled: boolean }): Set<DashboardCardId> {
   const set = new Set<DashboardCardId>(DEFAULT_DASHBOARD_LAYOUT);
-  if (!opts.calendarModuleEnabled) set.delete("conflicts");
+  if (!opts.calendarModuleEnabled) {
+    set.delete("agenda");
+    set.delete("conflicts");
+    set.delete("month");
+  }
   return set;
 }
 

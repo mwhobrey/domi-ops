@@ -164,6 +164,7 @@ export const envSchema = z
     SMTP_FROM: z.string().email().optional(),
     // WHO-253 — error monitoring (Sentry). Optional: unset means no-op, same pattern as SMTP_*.
     SENTRY_DSN: z.string().optional(),
+    SENTRY_RELEASE: z.string().optional(),
     EMAIL_VERIFICATION_REQUIRED: z
       .string()
       .optional()
