@@ -13,8 +13,8 @@
     "@domi-ops/calendar-sync": "*",
     "@domi-ops/config": "*",
     "@domi-ops/db": "*",
-    "@sentry/node": "^11.22.0",
-    "bullmq": "^6.7.8",
+    "@sentry/node": "^11.23.0",
+    "bullmq": "^6.7.11",
     "ioredis": "^6.1.0"
   },
   "devDependencies": {
