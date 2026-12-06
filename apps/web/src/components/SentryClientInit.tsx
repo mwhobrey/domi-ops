@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { DIAGNOSTIC_DATA_COLLECTION, scrubDiagnosticBreadcrumb, scrubDiagnosticEvent } from "@domi-ops/config/diagnostics";
+import { DIAGNOSTIC_DATA_COLLECTION, diagnosticRoute, scrubDiagnosticBreadcrumb, scrubDiagnosticEvent } from "@domi-ops/config/diagnostics";
 
 // The SDK is imported on demand: every page ships this component, and the SDK is tens of KB
 // gzipped that nothing needs until a DSN resolves (and never, on installs without one).
@@ -81,6 +81,7 @@ export function SentryClientInit({ dsn }: { dsn?: string | null }) {
 
 /** Shared by error boundaries: reports the error once the SDK is up (no-op without a DSN). */
 export async function captureBrowserException(error: unknown): Promise<void> {
+  const route = diagnosticRoute(window.location.pathname);
   const Sentry = await loadBrowserSentry(null);
-  Sentry?.captureException(error, { tags: { operation: "browser.boundary" } });
+  Sentry?.captureException(error, { tags: { operation: "browser.boundary", ...(route ? { route } : {}) } });
 }

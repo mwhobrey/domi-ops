@@ -1,6 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { diagnosticRoute, scrubDiagnosticBreadcrumb, scrubDiagnosticEvent } from "./diagnostics.js";
 describe("diagnostic privacy boundary", () => {
+  it("preserves the captured route when navigation advances before delivery", () => {
+    expect(scrubDiagnosticEvent({ tags: { route: "/health/private-record?token=private" } }, undefined,
+      { service: "web.browser", route: "/calendar" })).toMatchObject({ tags: { route: "/health" } });
+  });
+
+  it("keeps encoded dynamic chunk URLs fetchable without permitting encoded traversal", () => {
+    const origin = "https://app.example.test";
+    const file = `${origin}/_next/static/chunks/app/school/class/%5Bid%5D/page-123.js`;
+    const capture = (filename: string) => scrubDiagnosticEvent({ exception: { values: [{ stacktrace: { frames: [{ filename }] } }] } },
+      undefined, { service: "web.browser", assetOrigin: origin });
+    expect(capture(`${file}?token=private`)).toMatchObject({ exception: { values: [{ stacktrace: { frames: [{ filename: file, abs_path: file }] } }] } });
+    expect(JSON.stringify(capture(`${origin}/_next/static/chunks/%252e%252e/private.js`))).not.toContain(origin);
+    expect(JSON.stringify(capture(`${origin}/_next/static/chunks/%00private.js`))).not.toContain(origin);
+  });
   it("removes content, tokens, identifiers and SQL parameters while preserving useful code locations", () => {
     const secret = "PRIVATE_MEDICAL_AND_OAUTH_SENTINEL";
     const original = {

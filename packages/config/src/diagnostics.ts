@@ -64,8 +64,9 @@ function codeLocation(value: unknown, assetOrigin?: string): string | undefined 
   const clean = value.split(/[?#]/, 1)[0]!.replaceAll("\\", "/");
   try {
     const url = new URL(clean);
+    const decodedPath = decodeURIComponent(url.pathname);
     if (assetOrigin && url.origin === new URL(assetOrigin).origin &&
-      /^\/_next\/static\/[\w./()[\]-]+\.(?:js|mjs)$/.test(url.pathname) && !url.pathname.includes("..")) {
+      /^\/_next\/static\/[\w./()[\]-]+\.(?:js|mjs)$/.test(decodedPath) && !decodedPath.includes("..")) {
       return `${url.origin}${url.pathname}`;
     }
   } catch { /* Relative code locations are handled below. */ }
@@ -118,7 +119,7 @@ export function scrubDiagnosticEvent<T extends object>(event: T, hint?: { origin
   }
   const tags = record(source.tags), safeTags: RecordValue = {};
   if (context.service) safeTags.service = context.service;
-  const route = diagnosticRoute(context.route ?? tags.route);
+  const route = diagnosticRoute(tags.route) ?? diagnosticRoute(context.route);
   if (route) safeTags.route = route;
   if (typeof tags.operation === "string" && OPERATIONS.has(tags.operation)) safeTags.operation = tags.operation;
   else if (source.logger === "console") safeTags.operation = "console.error";
