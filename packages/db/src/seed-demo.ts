@@ -76,12 +76,8 @@ async function main() {
   const db = createDb(url);
 
   try {
-    // Every table this script touches (households, household_members, home_status, calendar,
-    // chores, drive, health, school, …) carries a worker_scan RLS policy alongside its normal
-    // household_isolation one (0039): the same trusted-background-job bypass the reminder/budget
-    // schedulers already use. One context for the whole run, required so this script also works
-    // against the restricted domi_ops_app role hosted-prod runs as (NOBYPASSRLS, see
-    // HOSTED_BETA_SETUP.md), not just the unrestricted self-host connection it was written for.
+    // Discovery/bootstrap needs worker scope. Content adds the new household's tenant
+    // scope because newer tables (including attendance) have no worker-scan policy.
     const householdId = await withWorkerScanContext(db, async (tx) => {
       console.log("Wiping prior Rivera demo household…");
       await wipeDemoHousehold(tx);

@@ -1,5 +1,6 @@
 import { encryptSensitive } from "@domi-ops/crypto";
 import type { Database } from "../client.js";
+import { withHouseholdContext } from "../tenant-context.js";
 import {
   calendars,
   calendarEvents,
@@ -68,6 +69,14 @@ export async function insertDemoHousehold(
 }
 
 export async function seedDemoContent(
+  db: Database,
+  ctx: DemoSeedContext,
+  encryptionKey: string | undefined,
+): Promise<void> {
+  await withHouseholdContext(db, ctx.householdId, (tx) => seedDemoContentRows(tx, ctx, encryptionKey));
+}
+
+async function seedDemoContentRows(
   db: Database,
   ctx: DemoSeedContext,
   encryptionKey: string | undefined,

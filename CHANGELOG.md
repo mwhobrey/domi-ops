@@ -8,6 +8,12 @@ This file starts tracking from 2026-08-30. Earlier history lives in `git log` an
 
 ## [Unreleased]
 
+## [0.14.2] - 2026-12-06
+
+### Fixed
+
+- Demo content seeding now uses the new household's tenant context, so hosted nightly resets can populate attendance days and instruction hours under the restricted database role. Existing row-level security policies and shared-demo read-only access are unchanged. No migration is required.
+
 ## [0.14.1] - 2026-12-06
 
 ### Changed
