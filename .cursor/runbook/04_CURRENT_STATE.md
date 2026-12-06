@@ -1,5 +1,11 @@
 # Current state
 
+## Hosted demo attendance reset
+
+- The December 6 live reset log showed `school_instruction_days` inserts rejected by RLS. The outer worker-scan context does not satisfy newer attendance tables' tenant-only policies, rolling back the entire nightly reset.
+- `seedDemoContent` now adds the created household's tenant context inside the existing transaction. A hosted integration test seeds full content as a non-bypass role, verifies both students have days/hours, checks context restoration, and verifies another tenant cannot read them. No RLS policy expansion or billing change.
+- A scoped live refresh on v0.14.1 applied the same tenant context: Sofia 18 counted days/46.5 hours, Lucas 19 counted days/26.5 hours. Non-demo household/member counts were preserved. v0.14.2 makes the scope permanent for the existing nightly command.
+
 ## Focused attendance SEO test (local, December 6)
 
 - `/homeschool` leads with days and hours tracking and the existing sample-data Records screenshot. The homepage uses “Track homeschool attendance”; the companion post is dated December 6, 2026.
