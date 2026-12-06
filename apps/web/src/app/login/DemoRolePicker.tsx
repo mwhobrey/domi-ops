@@ -4,7 +4,7 @@ import { authClient } from "../../lib/auth-client";
 import { Button } from "../../components/ui";
 
 /** Credentials are intentionally public and supplied only on the server's demo deployment. */
-export function DemoRolePicker({ email, password }: { email: string; password: string }) {
+export function DemoRolePicker({ email, password, nextPath }: { email: string; password: string; nextPath?: string }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   async function enter(role: "parent" | "student" | "caregiver") {
@@ -14,7 +14,7 @@ export function DemoRolePicker({ email, password }: { email: string; password: s
       const result = role === "parent" ? await authClient.signIn.email({ email, password })
         : await authClient.signIn.username({ username: role === "student" ? "sofia" : "james", password });
       if (result.error) { setError("Could not open this demo view. Try the demo login below or contact support."); return; }
-      window.location.assign(role === "caregiver" ? "/health" : "/school");
+      window.location.assign(role === "parent" && nextPath === "/school/records" ? nextPath : role === "caregiver" ? "/health" : "/school");
     } catch { setError("The demo sign-in service is unavailable. Please try again."); }
     finally { setPending(false); }
   }
