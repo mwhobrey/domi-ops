@@ -3,9 +3,9 @@ import { AudiencePage } from "@/components/AudiencePage";
 import { FAQ_ITEMS } from "@/lib/faq";
 import { pageSocial } from "@/lib/og";
 
-const TITLE = "Homeschool gradebook and family planner | Domi Ops";
+const TITLE = "Homeschool Attendance Tracker: Days & Hours | Domi Ops";
 const DESCRIPTION =
-  "Classes, weighted gradebook, school days and hours logs, printable transcripts with your own grade scale, alongside your family calendar and chores. Self-host free or hosted.";
+  "Track homeschool attendance, school days and instruction hours in one place. See progress toward your goal, keep student records, and try the sample-data demo.";
 
 export const metadata = {
   title: TITLE,
@@ -28,18 +28,25 @@ const FAQ_KEYS = [
 export default function HomeschoolPage() {
   return (
     <AudiencePage
-      eyebrow="For homeschool families"
+      eyebrow="Homeschool attendance tracking"
       headline={
         <>
-          Your homeschool and your household, <span className="text-gradient">in one place</span>
+          Track homeschool days and hours <span className="text-gradient">in one place.</span>
         </>
       }
-      lead="Plan classes, hand out assignments, grade the work, and watch the year add up, right next to the calendar and chores that keep the rest of the house running."
+      lead="Tap the days school happened, log instruction hours for each student, and see progress toward your school-year goal. Keep your homeschool attendance record alongside classes, grades, and the family calendar."
+      demoLabel="Try the attendance demo"
+      demoPath="/school/records"
+      heroCaption="Actual Domi Ops tracker with sample data: 18 school days, 46.5 hours logged, and progress toward a family-selected 180-day goal."
       hero={{
-        shot: MARKETING_SCREENSHOTS.schoolGradebook,
-        alt: "Domi Ops gradebook showing grades by class and category",
+        shot: MARKETING_SCREENSHOTS.schoolRecords,
+        alt: "Homeschool attendance tracker with a school-days calendar, 18 days of instruction and 46.5 hours logged for a sample student",
       }}
       pillars={[
+        {
+          title: "A homeschool attendance tracker for days and hours",
+          body: "Mark school days for one child or all of them. Logging instruction hours also counts that date as a school day, so you do not have to enter it twice. Choose your own days-of-instruction goal and review totals for a date range.",
+        },
         {
           title: "Parent and student views",
           body: "Each kid logs in and sees their own assignments and grades. You see the whole class, grade the work, and leave feedback.",
@@ -53,8 +60,8 @@ export default function HomeschoolPage() {
           body: "Choice and short-answer questions can score automatically. Review written answers yourself and adjust any score before finalizing the gradebook.",
         },
         {
-          title: "School days, not roll call",
-          body: "Homeschool doesn't take attendance, so we don't ask for it. Tap the days school happened, for one kid or all of them, and set a goal like 180 days to watch your progress. A day also counts when you log hours, and the hours log keeps totals by date range for whenever a state or umbrella school asks.",
+          title: "Instruction hours with context",
+          body: "Record the date, hours, and what you worked on. Tie an entry to a class when useful, or leave it separate for reading, field trips, or co-op activities. Each student's records stay together.",
         },
         {
           title: "Transcripts on your grading scale",
@@ -67,9 +74,9 @@ export default function HomeschoolPage() {
       ]}
       gallery={[
         {
-          shot: MARKETING_SCREENSHOTS.schoolRecords,
-          alt: "Domi Ops Records page with a school days calendar, hours log, and progress toward 180 days",
-          caption: "Tap the days school happened and log hours as you go. Progress toward your goal updates itself.",
+          shot: MARKETING_SCREENSHOTS.schoolGradebook,
+          alt: "Domi Ops gradebook showing grades by class and category",
+          caption: "Keep attendance records alongside a gradebook that uses your own categories.",
         },
         {
           shot: MARKETING_SCREENSHOTS.schoolTranscript,
@@ -92,6 +99,7 @@ export default function HomeschoolPage() {
         body: "State requirements vary, so check yours. Domi Ops keeps the records (days, hours, grades, transcripts); it doesn't file anything for you or replace your umbrella school. Transcripts are prepared by you, not official district documents, and GPA is unweighted (no honors or AP weighting).",
       }}
       faq={FAQ_ITEMS.filter((i) => FAQ_KEYS.includes(i.q))}
+      related={[{ href: "/blog/how-to-track-homeschool-days-and-hours-without-a-spreadsheet", label: "How to track homeschool days and hours without a spreadsheet" }]}
       closing={{
         title: "See it with a real-looking week",
         body: "The demo is a sample household with classes, grades, and a calendar already filled in. No setup, no card.",

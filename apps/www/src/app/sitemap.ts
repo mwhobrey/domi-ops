@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { listPublishedPosts } from "@/lib/blog";
 import { SITE_URL } from "@/lib/faq";
 
-const PATHS = ["", "/about", "/homeschool", "/health", "/pricing", "/faq", "/privacy", "/terms", "/blog"];
+const PATHS = ["", "/about", "/homeschool", "/health", "/pill-organizer", "/health-trends", "/chatgpt", "/pricing", "/faq", "/privacy", "/terms", "/blog"];
 
 // Re-evaluate published posts on each request so a date-gated entry appears at
 // America/Chicago midnight without waiting for a rebuild.

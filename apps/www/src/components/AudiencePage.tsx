@@ -14,6 +14,10 @@ export type AudiencePageProps = {
   headline: ReactNode;
   lead: string;
   hero: { shot: MarketingScreenshot; alt: string };
+  heroCaption?: string;
+  demoLabel?: string;
+  demoPath?: string;
+  related?: { href: string; label: string }[];
   pillars: { title: string; body: string }[];
   gallery: { shot: MarketingScreenshot; alt: string; caption: string }[];
   /** Honest limits. Rendered as its own block so nobody has to hunt for what isn't there. */
@@ -24,6 +28,9 @@ export type AudiencePageProps = {
 
 export function AudiencePage(props: AudiencePageProps) {
   const urls = resolveMarketingUrls();
+  const demoHref = urls.demo && props.demoPath
+    ? `${urls.demo}${props.demoPath}`
+    : urls.demo;
 
   return (
     <MarketingShell urls={urls}>
@@ -45,23 +52,27 @@ export function AudiencePage(props: AudiencePageProps) {
                 {props.lead}
               </p>
               <div className="flex flex-wrap items-center gap-4">
-                <LinkButton href="/pricing" size="lg">See the household plan</LinkButton>
-                {urls.demo ? (
-                  <AnchorButton href={urls.demo} size="lg" variant="secondary">
-                    Try the demo
+                {!props.demoLabel ? <LinkButton href="/pricing" size="lg">See the household plan</LinkButton> : null}
+                {demoHref ? (
+                  <AnchorButton href={demoHref} size="lg" variant={props.demoLabel ? "primary" : "secondary"}>
+                    {props.demoLabel ?? "Try the demo"}
                   </AnchorButton>
                 ) : null}
+                {props.demoLabel ? <LinkButton href="/pricing" size="lg" variant="secondary">See the household plan</LinkButton> : null}
               </div>
               <p className="text-xs text-[var(--color-text-muted)]">
                 Cloud: $12/month or $120/year · 14-day trial, card required · Demo: no card
               </p>
             </div>
-            <ThemeAwareScreenshot
-              {...props.hero.shot}
-              alt={props.hero.alt}
-              preload
-              className="max-w-full rounded-[var(--radius-xl)] shadow-[var(--shadow-elevated)] lg:justify-self-end"
-            />
+            <figure className="space-y-3">
+              <ThemeAwareScreenshot
+                {...props.hero.shot}
+                alt={props.hero.alt}
+                preload
+                className="max-w-full rounded-[var(--radius-xl)] shadow-[var(--shadow-elevated)] lg:justify-self-end"
+              />
+              {props.heroCaption ? <figcaption className="text-sm text-[var(--color-text-muted)]">{props.heroCaption}</figcaption> : null}
+            </figure>
           </div>
         </div>
       </section>
@@ -84,7 +95,7 @@ export function AudiencePage(props: AudiencePageProps) {
         </div>
       </section>
 
-      <section className="border-t border-[var(--color-border)] bg-[var(--color-surface-elevated)]/50">
+      {props.gallery.length ? <section className="border-t border-[var(--color-border)] bg-[var(--color-surface-elevated)]/50">
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-2">
           {props.gallery.map((g) => (
             <figure key={g.caption} className="space-y-3">
@@ -99,7 +110,7 @@ export function AudiencePage(props: AudiencePageProps) {
             </figure>
           ))}
         </div>
-      </section>
+      </section> : null}
 
       <section className="border-t border-[var(--color-border)]">
         <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 sm:py-16">
@@ -136,15 +147,26 @@ export function AudiencePage(props: AudiencePageProps) {
         </div>
       </section>
 
+      {props.related?.length ? (
+        <section className="border-t border-[var(--color-border)]">
+          <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+            <h2 className="text-xl font-semibold">Keep exploring</h2>
+            <ul className="mt-4 flex flex-wrap gap-4">
+              {props.related.map((link) => <li key={link.href}><LinkButton href={link.href} variant="secondary">{link.label}</LinkButton></li>)}
+            </ul>
+          </div>
+        </section>
+      ) : null}
+
       <section className="relative overflow-hidden border-t border-[var(--color-border)]">
         <div className="bg-dot-grid pointer-events-none absolute inset-0" aria-hidden />
         <div className="relative mx-auto max-w-6xl px-4 py-16 text-center sm:px-6">
           <h2 className="font-display text-3xl font-semibold tracking-tight">{props.closing.title}</h2>
           <p className="mx-auto mt-3 max-w-xl text-[var(--color-text-muted)]">{props.closing.body}</p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-            {urls.demo ? (
-              <AnchorButton href={urls.demo} size="lg" variant="secondary">
-                Try the demo
+            {demoHref ? (
+              <AnchorButton href={demoHref} size="lg" variant="secondary">
+                {props.demoLabel ?? "Try the demo"}
               </AnchorButton>
             ) : null}
             <LinkButton href="/pricing" size="lg">

@@ -90,6 +90,10 @@ export default function HealthPage() {
         body: "Domi Ops is a household tool, not a medical record system or a medical device. It isn't a healthcare provider and makes no HIPAA claims. It doesn't replace your doctor's or pharmacy's records; it helps your family remember, share, and keep track.",
       }}
       faq={FAQ_ITEMS.filter((i) => FAQ_KEYS.includes(i.q))}
+      related={[
+        { href: "/pill-organizer", label: "Pill organizer and refill tracking" },
+        { href: "/health-trends", label: "Compare health trends" },
+      ]}
       closing={{
         title: "Look around with sample data",
         body: "The demo household has medications and appointments already in it. No setup, no card.",

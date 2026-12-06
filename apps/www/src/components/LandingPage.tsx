@@ -134,7 +134,7 @@ export function LandingPage() {
                 <li>Assignments show up on the family calendar.</li>
               </ul>
               <LinkButton href="/homeschool" variant="secondary">
-                More on homeschool
+                Track homeschool attendance
               </LinkButton>
             </div>
             <div className="overflow-hidden rounded-[var(--radius-xl)] shadow-[var(--shadow-card)]">
@@ -302,6 +302,7 @@ export function LandingPage() {
               >
                 Available in ChatGPT
               </AnchorButton>
+              <LinkButton href="/chatgpt" variant="secondary" size="sm">Explore the ChatGPT connection</LinkButton>
             </div>
           </div>
         </div>

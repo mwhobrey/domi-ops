@@ -1,5 +1,12 @@
 # Current state
 
+## Focused attendance SEO test (local, December 6)
+
+- `/homeschool` leads with days and hours tracking and the existing sample-data Records screenshot. The homepage uses “Track homeschool attendance”; the companion post is dated December 6, 2026.
+- `/pill-organizer`, `/health-trends`, and `/chatgpt` cover distinct advanced workflows. Health links to its specialist pages; the homepage links to ChatGPT. Withings and MyAllyFile remain covered on `/health`.
+- Publication, Search Console baseline capture, a single post-deploy indexing request, and the post-recrawl comparison remain separate gates. See `docs/marketing/HOMESCHOOL_SEO_TEST.md`; do not claim sitemap inclusion means Google indexed a page.
+- The seeded Rivera household now receives an active `provider=demo` subscription row without Stripe IDs. This is scoped to the new seed household ID; no billing middleware exception is introduced. Parent demo sign-in preserves the exact `/school/records` destination.
+
 ## Release v0.14.0
 
 - The release includes the health feature work since v0.13.0, dashboard #385,

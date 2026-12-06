@@ -1,7 +1,7 @@
 import type { Database } from "../client.js";
 import { baAccounts, householdMembers, households, users } from "../schema/index.js";
 import { hashPassword } from "better-auth/crypto";
-import { eq, inArray, or } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import {
   DEMO_MEMBER_PASSWORD_DEFAULT,
   DEMO_MEMBERS,
@@ -30,21 +30,17 @@ export async function wipeDemoHousehold(db: Database): Promise<void> {
       .from(householdMembers)
       .where(eq(householdMembers.householdId, household.id));
     for (const m of members) userIds.add(m.userId);
+    if (userIds.size > 0) {
+      const memberships = await db
+        .select({ householdId: householdMembers.householdId })
+        .from(householdMembers)
+        .where(inArray(householdMembers.userId, [...userIds]));
+      if (memberships.some((m) => m.householdId !== household.id)) {
+        throw new Error("Refusing demo reset: a demo user belongs to another household");
+      }
+    }
     await db.delete(households).where(eq(households.id, household.id));
   }
-
-  const ownerEmail = (process.env.DEMO_OWNER_EMAIL ?? DEMO_OWNER_EMAIL).toLowerCase();
-  const usernames = DEMO_MEMBERS.map((m) => m.username).filter(Boolean) as string[];
-  const usernameFilters = usernames.map((u) => eq(users.username, normalizeUsername(u)));
-  const orphanUsers = await db
-    .select({ id: users.id })
-    .from(users)
-    .where(
-      usernameFilters.length > 0
-        ? or(eq(users.email, ownerEmail), ...usernameFilters)
-        : eq(users.email, ownerEmail),
-    );
-  for (const u of orphanUsers) userIds.add(u.id);
 
   if (userIds.size > 0) {
     await db.delete(users).where(inArray(users.id, [...userIds]));

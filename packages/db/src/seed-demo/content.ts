@@ -14,6 +14,7 @@ import {
   healthMedicationLogs,
   healthMedications,
   healthVitalsReadings,
+  householdSubscriptions,
   notes,
   notices,
   noticeReads,
@@ -64,6 +65,12 @@ export async function insertDemoHousehold(
       storageUsedBytes: 0,
     })
     .returning({ id: households.id });
+  await db.insert(householdSubscriptions).values({
+    householdId: household.id,
+    modulesEntitled: JSON.stringify(DEMO_MODULES),
+    status: "active",
+    provider: "demo",
+  });
   return household.id;
 }
 

@@ -8,6 +8,17 @@ This file starts tracking from 2026-08-30. Earlier history lives in `git log` an
 
 ## [Unreleased]
 
+## [0.14.1] - 2026-12-06
+
+### Changed
+
+- Focused the homeschool landing page on attendance, days and instruction hours, with the actual sample-data tracker and a direct demo link. Added a practical companion guide and dedicated pages for pill organizer filling and refills, health trend comparisons, and the public read-only ChatGPT connection.
+
+### Fixed
+
+- The Parent demo shortcut preserves the attendance Records destination. Demo household reseeding now creates its own non-Stripe entitlement so hosted demo writes are available; ordinary household billing checks are unchanged.
+- Demo resets delete only accounts belonging to the Rivera demo household and refuse to reset if one also belongs to another household. Matching names elsewhere no longer trigger account deletion.
+
 ## [0.14.0] - 2026-12-05
 
 - Fixed dashboard calendar cards appearing when calendar sync is disabled, aligned the month grid and Today action with the household timezone, collapsed repeated check overlays, and included goals in module flags (#385).

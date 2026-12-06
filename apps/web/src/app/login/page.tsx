@@ -169,7 +169,7 @@ export default async function LoginPage({
         )}
 
         {isDemoMode && (
-          <DemoRolePicker email={demoEmail} password={demoPassword} />
+          <DemoRolePicker email={demoEmail} password={demoPassword} nextPath={nextPath} />
         )}
         {isDemoMode && (
           <p
