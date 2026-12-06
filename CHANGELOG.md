@@ -8,6 +8,8 @@ This file starts tracking from 2026-08-30. Earlier history lives in `git log` an
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-05
+
 - Fixed dashboard calendar cards appearing when calendar sync is disabled, aligned the month grid and Today action with the household timezone, collapsed repeated check overlays, and included goals in module flags (#385).
 - Made Sentry errors actionable with release/service/module-route tags, classified network/database errors, sanitized HTTP breadcrumbs, and source-mapped code locations while removing private content and preventing inferred user geography. See [diagnostics operations](docs/SENTRY_DIAGNOSTICS.md).
 - Updated the next dependency maintenance group, with a unified postgres.js 4.2.0 resolution for Drizzle compatibility and an explicit Redis driver so the worker can start after deduplication. Patched cross-spawn in the isolated MCP compatibility harness.

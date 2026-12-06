@@ -1,5 +1,14 @@
 # Current state
 
+## Release v0.14.0
+
+- The release includes the health feature work since v0.13.0, dashboard #385,
+  actionable Sentry diagnostics, maintenance dependencies and existing assistant
+  consent/discovery fixes. No new database migration from v0.13.0.
+- Hosted and WHome deployment gates are in `docs/RELEASE_PLAN.md`. Preserve the
+  WHome legacy volumes, restricted-role override and server-local deploy edits.
+- RevenueCat #403 and native app publication remain deferred.
+
 ## December 5 dashboard and Sentry follow-up
 
 - Dashboard #385 fixes cover disabled calendar cards, household month selection,
@@ -11,8 +20,8 @@
 - Live synthetic verification confirmed browser TypeScript source lines, safe
   tags/breadcrumbs, zero attachments, and an explicit anonymous IP without inferred
   geography. The five old production issues remain open: their stripped events
-  cannot establish a cause. These changes still require deployment and a check
-  against the deployed revision. See `docs/SENTRY_DIAGNOSTICS.md`.
+  cannot establish a cause. Every deployment must verify these diagnostics
+  against the running revision. See `docs/SENTRY_DIAGNOSTICS.md`.
 
 ## December 5 maintenance follow-up
 
