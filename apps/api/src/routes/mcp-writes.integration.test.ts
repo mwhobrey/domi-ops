@@ -162,9 +162,13 @@ for(const mode of ["single","shared"] as const)suite(`Reviewed MCP writes (${mod
     await owned(owner,tx=>tx.update(shoppingItems).set({item:"Human edit"}).where(eq(shoppingItems.id,stale.id)));
     for(let i=0;i<2;i++){const response=await stale.confirm(staleView);expect(response.status,await response.clone().text()).toBe(200);expect(await response.json()).toMatchObject({state:"stale"});}
     expect((await stale.confirm({...staleView,nonce:"x".repeat(43)})).status).toBe(409);
-    const expired=await fixture(),expiredView=await expired.review();
-    await owned(owner,tx=>tx.update(mcpWriteIntents).set({expiresAt:new Date(Date.now()-1000)}).where(eq(mcpWriteIntents.id,expired.change.intentId)));
-    for(let i=0;i<2;i++){const response=await expired.confirm(expiredView);expect(response.status,await response.clone().text()).toBe(200);expect(await response.json()).toMatchObject({state:"expired"});}
+    // Another suite runs the global retention sweep. Keep this assertion before nonce pruning.
+    await db.transaction(async guard=>{
+      await guard.execute(sql`select pg_advisory_xact_lock(731043,479)`);
+      const expired=await fixture(),expiredView=await expired.review();
+      await owned(owner,tx=>tx.update(mcpWriteIntents).set({expiresAt:new Date(Date.now()-1000)}).where(eq(mcpWriteIntents.id,expired.change.intentId)));
+      for(let i=0;i<2;i++){const response=await expired.confirm(expiredView);expect(response.status,await response.clone().text()).toBe(200);expect(await response.json()).toMatchObject({state:"expired"});}
+    });
     const rejected=await fixture(),rejectedView=await rejected.review();
     expect(await (await post("/api/mcp-writes/browser/"+rejected.token.connectionId+"/reject",{intentId:rejected.change.intentId})).json()).toMatchObject({state:"rejected"});
     for(let i=0;i<2;i++){const response=await rejected.confirm(rejectedView);expect(response.status,await response.clone().text()).toBe(200);expect(await response.json()).toMatchObject({state:"rejected"});}
@@ -242,9 +246,10 @@ for(const mode of ["single","shared"] as const)suite(`Reviewed MCP writes (${mod
     expect((await post("/api/mcp-writes/status",{intentId:f.change.intentId},owner,f.token.access_token)).status).toBe(401);
   });
   it("bounds retention and keeps payloads out of events",async()=>{
-    const f=await fixture();await owned(owner,tx=>tx.update(mcpWriteIntents).set({expiresAt:new Date(Date.now()-1000)}).where(eq(mcpWriteIntents.id,f.change.intentId)));
+    const f=await fixture(),view=await f.review();await owned(owner,tx=>tx.update(mcpWriteIntents).set({expiresAt:new Date(Date.now()-1000)}).where(eq(mcpWriteIntents.id,f.change.intentId)));
     await db.execute(sql`select app.mcp_prune_write_metadata()`);
     const [expired]=await owned(owner,tx=>tx.select().from(mcpWriteIntents).where(eq(mcpWriteIntents.id,f.change.intentId)));expect(expired).toMatchObject({state:"expired",envelope:null});
+    expect((await f.confirm(view)).status).toBe(409);
     const old=Date.now()-32*86400000;
     await owned(owner,tx=>tx.update(mcpWriteIntents).set({createdAt:new Date(old),expiresAt:new Date(old+60000)}).where(eq(mcpWriteIntents.id,f.change.intentId)));
     await db.execute(sql`select app.mcp_prune_write_metadata()`);
