@@ -8,6 +8,12 @@ This file starts tracking from 2026-08-30. Earlier history lives in `git log` an
 
 ## [Unreleased]
 
+## [0.14.3] - 2026-12-06
+
+### Fixed
+
+- Added a full-size tracker screenshot link to the homeschool page so mobile visitors can inspect small calendar and hours-log labels. Recorded the deployed SEO and demo repair, the verified zero-impression baseline and the single successful indexing request. No migration or configuration change is required.
+
 ## [0.14.2] - 2026-12-06
 
 ### Fixed

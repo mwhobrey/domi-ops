@@ -4,6 +4,7 @@ import {
   LinkButton,
   MarketingShell,
   ThemeAwareScreenshot,
+  marketingScreenshotPath,
   resolveMarketingUrls,
   type MarketingScreenshot,
 } from "@domi-ops/marketing-ui";
@@ -15,6 +16,7 @@ export type AudiencePageProps = {
   lead: string;
   hero: { shot: MarketingScreenshot; alt: string };
   heroCaption?: string;
+  heroZoomLabel?: string;
   demoLabel?: string;
   demoPath?: string;
   related?: { href: string; label: string }[];
@@ -72,6 +74,7 @@ export function AudiencePage(props: AudiencePageProps) {
                 className="max-w-full rounded-[var(--radius-xl)] shadow-[var(--shadow-elevated)] lg:justify-self-end"
               />
               {props.heroCaption ? <figcaption className="text-sm text-[var(--color-text-muted)]">{props.heroCaption}</figcaption> : null}
+              {props.heroZoomLabel ? <a href={marketingScreenshotPath(props.hero.shot, "light")} target="_blank" rel="noopener noreferrer" className="inline-block py-2 text-sm text-[var(--color-accent)] underline underline-offset-4">{props.heroZoomLabel}</a> : null}
             </figure>
           </div>
         </div>

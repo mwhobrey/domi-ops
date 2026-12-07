@@ -2,11 +2,11 @@
 
 ## Scope and status
 
-Prepared December 6, 2026. Local changes only until a reviewed PR is merged and a release is deployed through the repository release workflow. No indexing request has been made for these changes.
+Deployed December 6, 2026 through the repository release workflow: [PR #420](https://github.com/mwhobrey/domi-ops/pull/420), v0.14.1, commit `90947b8`. **Indexing was requested successfully once at 21:24:47 UTC, confirmed 21:25:14 UTC. Never repeat this request.** Google indexed recrawl and the subsequent 28-day comparison remain pending.
 
-Patch release target: v0.14.1. No database migration or new configuration required. Refresh the fictional demo household using the existing reset process after the new API image is running; this replaces demo accounts and invalidates existing demo sessions. Reset cleanup is scoped to demo member IDs and refuses users with memberships in other households.
+The permanent nightly demo reset fix shipped in [PR #421](https://github.com/mwhobrey/domi-ops/pull/421), v0.14.2, commit `2aee610`. The ordinary reset command passed after deployment. No database migration or new configuration was required. Reset cleanup is scoped to demo member IDs and refuses users with memberships in other households.
 
-The user reports that Google indexed `/homeschool`, but it did not appear in the Search Console performance data previously reviewed. That is historical context, not a measured zero-impression baseline. Current Search Console access through the existing Chrome tab timed out twice during this session.
+The original concern was an indexed page absent from the performance data reviewed. The exact-page Search Console baseline was subsequently captured and its CSV verified: zero impressions and clicks across all 28 days. Before deployment, URL Inspection showed the page indexed, last crawled November 18, 2026, with the intended canonical.
 
 Test the attendance search intent on the existing `/homeschool` URL. Lead with “Track homeschool days and hours in one place.” Show the existing real product screenshot with fictional Rivera household records, make the attendance demo prominent, use the homepage anchor “Track homeschool attendance,” and publish one companion post at `/blog/how-to-track-homeschool-days-and-hours-without-a-spreadsheet`.
 
@@ -21,9 +21,9 @@ Capture total impressions first, then clicks, average position, and query rows a
 | Receipt | Value |
 | --- | --- |
 | Baseline dates, filters, export, impressions | November 7–December 4, 2026; domain property `domi-ops.com`, Web, exact page `https://domi-ops.com/homeschool`, no other filters; 0 impressions, 0 clicks; query table says No data. Observed December 6 before deployment. Verified CSV export: [baseline ZIP](evidence/homeschool-baseline-2026-12-06.zip), 28 daily rows with zero impressions and clicks; Filters.csv preserves the exact page and search type. |
-| Deployment commit and time | Pending approved PR/release |
-| Live verification | Pending deployment |
-| One indexing request time/result | Pending live verification |
+| Deployment commit and time | `90947b81c1d3da78b0a40510c1e9f06cdbcc15d8`; official hosted deploy completed December 6, 2026 at 21:20:32 UTC. Permanent demo fix `2aee610c5503043af579735d3819bcfc4c18f8c5` deployed as v0.14.2. |
+| Live verification | Homepage, attendance page, article and specialist pages returned 200, expected titles/canonicals, indexable directives, sitemap entries and valid structured data. Browser captures reviewed at 1280×900 and 390×844 for homepage, attendance page and article; navigation to `/homeschool` and populated demo verified. Mobile screenshot fine labels need a full-size viewing link (local follow-up). |
+| One indexing request time/result | December 6, 2026, 21:24:47 UTC; success confirmed 21:25:14 UTC: added to priority crawl queue. Do not repeat. Live test passed before requesting. |
 | First confirmed post-deploy Google crawl | Pending URL Inspection |
 | Post-recrawl 28-day range and impressions | Pending recrawl and complete report data |
 
@@ -46,10 +46,10 @@ This is an observational before/after test. Record other deployments, holiday ti
 
 A daily follow-up in the originating chat checks for deployment and a confirmed recrawl before fixing the comparison window. It must preserve the single-request receipt, avoid repeating unchanged blockers, and stop once the comparison is delivered or the owner cancels the test. The dates and totals above remain pending until observed.
 
-## Local verification and live demo gate
+## Verification and demo receipt
 
 - Production marketing build (including TypeScript), marketing ESLint, and 39 marketing library tests passed on December 6. Desktop and 390px mobile attendance layouts were visually reviewed; mobile had no horizontal overflow. The companion post and Health Trends page rendered correctly.
-- The direct demo URL preserves `/school/records` in the login query. The live Parent shortcut instead lands on `/school`; selecting Records reaches the tracker. The default Lucas student showed zero days and hours for July 2026–June 2027 and a read-only subscription banner. Do not describe the current live demo as a verified populated attendance experience.
-- The current repository demo seed already inserts relative-date attendance and hours for both students and sets a 180-day target (`packages/db/src/seed-demo/content.ts`). No seed code change or live reset was attempted. Before launching the SEO test, reconcile the deployed demo version/reset process and verify current sample days/hours as Parent. A seed reset replaces the shared fictional household; use the established operator process with its applicable authorization. Do not reset a real household.
+- The Parent shortcut preserves `/school/records`. After the scoped reset, the browser showed Lucas with 19 days / 26.5 hours and Sofia with 18 days / 46.5 hours for July 2026–June 2027. A subsequent live mobile smoke again showed populated Lucas records.
+- Nightly reset had rolled back because school records require household RLS context, whereas the reset used only worker scan context. The seed content wrapper now establishes household context; the new restricted-role integration test and ordinary hosted reset command passed. Non-demo household/member counts were preserved.
 - The screenshot in the landing-page hero is a genuine existing capture with sample data, not a claim that the current public demo has identical totals.
-- Owner authorized commit, PR, deployment after passing checks, and fixing the demo on December 6. Parent shortcut retains `/school/records`; the existing seed provides recent days and hours. Preserve hosted demo read-only access: the API is shared with real households and deployment-wide demo protections do not establish tenant-specific protection for writable demo accounts. Live verification remains required after deployment/reset.
+- Owner authorized commit, PR, deployment after passing checks, and fixing the demo on December 6. Preserve hosted demo read-only access: the API is shared with real households and deployment-wide demo protections do not establish tenant-specific protection for writable demo accounts.
