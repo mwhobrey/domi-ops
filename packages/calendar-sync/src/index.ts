@@ -332,3 +332,4 @@ export async function runSyncJob(
   await handler(payload);
 }
 export { householdSubscriptionAllowsWork } from "./subscription-work.js";
+export { runBillingLifecycle } from "./billing-lifecycle.js";

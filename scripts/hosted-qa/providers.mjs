@@ -63,7 +63,11 @@ createServer(async (req, res) => {
       const cacheKey = req.headers["idempotency-key"] ? `${req.method}:${path}:${req.headers["idempotency-key"]}` : null;
       if (cacheKey && state.requests[cacheKey]) return json(state.requests[cacheKey]);
       let result;
-      if (path === "/v1/customers" && req.method === "POST") { result = { id: id("cus"), object: "customer", email: null }; state.customers[result.id] = result; }
+      if (path === "/v1/prices/price_qa_monthly" || path === "/v1/prices/price_qa_annual") {
+        const annual = path.endsWith("annual");
+        result = { id: annual ? "price_qa_annual" : "price_qa_monthly", object: "price", active: true, currency: "usd", unit_amount: annual ? 12000 : 1200, recurring: { interval: annual ? "year" : "month", interval_count: 1 } };
+      }
+      else if (path === "/v1/customers" && req.method === "POST") { result = { id: id("cus"), object: "customer", email: null }; state.customers[result.id] = result; }
       else if (path === "/v1/checkout/sessions" && req.method === "POST") {
         result = { id: id("cs"), object: "checkout.session", mode: "subscription", status: "open", payment_status: "unpaid", customer: params.get("customer"), client_reference_id: params.get("client_reference_id"), success_url: params.get("success_url"), cancel_url: params.get("cancel_url"), trial: params.get("subscription_data[trial_period_days]") === "14", price: params.get("line_items[0][price]") };
         result.url = `${origin}/checkout/${result.id}`; state.sessions[result.id] = result;

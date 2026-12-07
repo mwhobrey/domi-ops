@@ -778,6 +778,20 @@
       "when": 1793534400000,
       "tag": "0110_mcp_calendar_availability",
       "breakpoints": true
+    },
+    {
+      "idx": 111,
+      "version": "7",
+      "when": 1796594400000,
+      "tag": "0111_founding_beta",
+      "breakpoints": true
+    },
+    {
+      "idx": 112,
+      "version": "7",
+      "when": 1796619600000,
+      "tag": "0112_billing_lifecycle_notices",
+      "breakpoints": true
     }
   ]
 }

@@ -16,7 +16,7 @@ export function createTenantMiddleware(scopedDb: Database, env: Env) {
     // Checkout performs only explicit system/identity lookups and independently
     // committed intents. Holding a tenant connection during provider I/O would
     // both hide intent commits and exhaust the pool under concurrent restarts.
-    if (c.req.path === "/api/billing/checkout") return next();
+    if (["/api/billing/checkout", "/api/billing/beta/checkout", "/api/billing/keep/quote", "/api/billing/keep/confirm"].includes(c.req.path)) return next();
     const auth = c.get("auth");
     if (!auth?.householdId) {
       if (auth && isHostedDeployment(env)) {

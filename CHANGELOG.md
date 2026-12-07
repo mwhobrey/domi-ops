@@ -8,6 +8,15 @@ This file starts tracking from 2026-08-30. Earlier history lives in `git log` an
 
 ## [Unreleased]
 
+### Added
+
+- Founding beta admission with one-use approved-email codes, a 60-day no-card trial and scheduled cancellation, private-feedback extension to six months total, and explicit owner confirmation for paid continuation or reactivation of the same household. Admission and lifecycle notices default to disabled pending real sandbox receipts.
+- Owner payment-failure, expiry and recovery notices with durable delivery receipts. The proposed 90-day recovery date remains disabled pending deletion and backup/restore verification; no purge is scheduled. Migrations `0111_founding_beta` and `0112_billing_lifecycle_notices` require the normal admin migration and app-role grant steps.
+
+### Fixed
+
+- Payment retries and later cancellation preserve the original 72-hour grace/read-only cutoff. Household archives exclude beta admission, paid-choice and notice records.
+
 ## [0.14.4] - 2026-12-07
 
 ### Fixed

@@ -50,6 +50,7 @@ maybeDescribe("hosted billing integrity", () => {
   } as Env;
   const fake = {
     webhooks: provider.webhooks,
+    prices: { retrieve: async (id: string) => ({ id, active: true, currency: "usd", unit_amount: id === "price_annual" ? 12000 : 1200, recurring: { interval: id === "price_annual" ? "year" : "month", interval_count: 1 } }) },
     subscriptions: {
       retrieve: async (id: string) => { calls.retrieve++; if (failRetrieve) { failRetrieve = false; throw new Error("synthetic transient provider failure"); } return state.get(id)!; },
       cancel: async (id: string) => { canceled.push(id); const s = state.get(id)!; s.status = "canceled"; return s; },
@@ -217,9 +218,15 @@ maybeDescribe("hosted billing integrity", () => {
     expect(results.map((r) => r.status)).toEqual([303, 303]);
     expect(new Set(calls.checkoutKeys).size).toBe(1);
     expect(calls.checkoutCreates).toBe(1);
+    expect(checkoutParameters.at(-1)).toMatchObject({ payment_method_collection: "always", allow_promotion_codes: false, line_items: [{ price: "price_monthly", quantity: 1 }], subscription_data: { trial_period_days: 14 } });
     const again = await app.request("/api/billing/checkout", { method: "POST", headers: { cookie }, body: "plan=annual" });
     expect(again.status).toBe(303);
     expect(calls.checkoutCreates).toBe(1);
+  });
+  it("keeps a fresh annual signup card-required with the same public trial and no discount entry", async () => {
+    const result = await app.request("/api/billing/checkout", { method: "POST", headers: { cookie: `domi_checkout=${randomUUID()}`, "content-type": "application/x-www-form-urlencoded" }, body: "plan=annual" });
+    expect(result.status).toBe(303);
+    expect(checkoutParameters.at(-1)).toMatchObject({ payment_method_collection: "always", allow_promotion_codes: false, line_items: [{ price: "price_annual", quantity: 1 }], subscription_data: { trial_period_days: 14 } });
   });
   it("restarts a canceled owner's existing household without repeating a trial or trusting stale state", async () => {
     const [row] = await withSystemContext(db, (tx) => tx.select().from(householdSubscriptions).where(eq(householdSubscriptions.householdId, owner.householdId)));
@@ -229,10 +236,10 @@ maybeDescribe("hosted billing integrity", () => {
     expect((await app.request("/api/billing/checkout", { method: "POST", headers: { "x-as": "owner" }, body: "plan=monthly" })).headers.get("location")).toBe("https://app.test/settings");
     expect(calls.checkoutCreates).toBe(before);
     live.status = "canceled";
-    const results = await Promise.all([1, 2].map(() => app.request("/api/billing/checkout", { method: "POST", headers: { "x-as": "owner" }, body: "plan=annual" })));
+    const results = await Promise.all([1, 2].map(() => app.request("/api/billing/checkout", { method: "POST", headers: { "x-as": "owner", "content-type": "application/x-www-form-urlencoded" }, body: "plan=annual" })));
     expect(results.map((r) => r.status)).toEqual([303, 303]);
     expect(calls.checkoutCreates - before).toBe(1);
-    expect(checkoutParameters.at(-1)).toMatchObject({ customer: row.stripeCustomerId, client_reference_id: owner.userId });
+    expect(checkoutParameters.at(-1)).toMatchObject({ customer: row.stripeCustomerId, client_reference_id: owner.userId, line_items: [{ price: "price_annual", quantity: 1 }] });
     expect(checkoutParameters.at(-1)?.subscription_data?.trial_period_days).toBeUndefined();
   });
   it("keeps recurring GET requests read-only after expiry but materializes for active subscriptions", async () => {

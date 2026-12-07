@@ -2,6 +2,17 @@ import nodemailer from "nodemailer";
 import type { Env } from "@domi-ops/config";
 import { isSmtpConfigured } from "@domi-ops/config";
 
+export async function sendBillingLifecycleEmail(env: Env, input: { to: string; subject: string; text: string; messageId: string }) {
+  if (!isSmtpConfigured(env)) throw new Error("smtp_not_configured");
+  const transport = nodemailer.createTransport({
+    host: env.SMTP_HOST, port: env.SMTP_PORT ?? 587, secure: env.SMTP_PORT === 465,
+    auth: env.SMTP_USER && env.SMTP_PASSWORD ? { user: env.SMTP_USER, pass: env.SMTP_PASSWORD } : undefined,
+    connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 15000,
+  });
+  try { await transport.sendMail({ from: env.SMTP_FROM, ...input }); }
+  finally { transport.close(); }
+}
+
 export async function sendHouseholdInvitationEmail(env: Env, input: { to: string; url: string; householdName: string }) {
   if (!isSmtpConfigured(env)) throw new Error("smtp_not_configured");
   const transport = nodemailer.createTransport({

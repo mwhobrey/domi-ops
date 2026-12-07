@@ -21,6 +21,7 @@ import {
   ensureHealthSupplyReminderScheduler,
   ensureMyallyfileSyncScheduler,
   ensureWithingsSyncScheduler,
+  runBillingLifecycle,
 } from "@domi-ops/calendar-sync";
 
 const env = loadEnv();
@@ -37,6 +38,16 @@ const pruneMcp = async () => {
 };
 void pruneMcp();
 setInterval(() => { void pruneMcp(); }, 60000).unref();
+let billingLifecycleRunning = false;
+const checkBillingLifecycle = async () => {
+  if (billingLifecycleRunning) return;
+  billingLifecycleRunning = true;
+  try { await runBillingLifecycle(db, env); }
+  catch { console.error("Billing lifecycle check failed"); }
+  finally { billingLifecycleRunning = false; }
+};
+void checkBillingLifecycle();
+setInterval(() => { void checkBillingLifecycle(); }, 60000).unref();
 const redisUrl = env.REDIS_URL ?? "redis://localhost:6379";
 
 const CROSS_TENANT_SCAN_JOBS = new Set<SyncJobName>([
