@@ -38,6 +38,7 @@ export default function HomeschoolPage() {
       demoLabel="Try the attendance demo"
       demoPath="/school/records"
       heroCaption="Actual Domi Ops tracker with sample data: 18 school days, 46.5 hours logged, and progress toward a family-selected 180-day goal."
+      heroZoomLabel="View the tracker screenshot at full size"
       hero={{
         shot: MARKETING_SCREENSHOTS.schoolRecords,
         alt: "Homeschool attendance tracker with a school-days calendar, 18 days of instruction and 46.5 hours logged for a sample student",

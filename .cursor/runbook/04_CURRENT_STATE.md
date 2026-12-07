@@ -6,11 +6,12 @@
 - `seedDemoContent` now adds the created household's tenant context inside the existing transaction. A hosted integration test seeds full content as a non-bypass role, verifies both students have days/hours, checks context restoration, and verifies another tenant cannot read them. No RLS policy expansion or billing change.
 - A scoped live refresh on v0.14.1 applied the same tenant context: Sofia 18 counted days/46.5 hours, Lucas 19 counted days/26.5 hours. Non-demo household/member counts were preserved. v0.14.2 makes the scope permanent for the existing nightly command.
 
-## Focused attendance SEO test (local, December 6)
+## Focused attendance SEO test (deployed, December 6)
 
 - `/homeschool` leads with days and hours tracking and the existing sample-data Records screenshot. The homepage uses “Track homeschool attendance”; the companion post is dated December 6, 2026.
 - `/pill-organizer`, `/health-trends`, and `/chatgpt` cover distinct advanced workflows. Health links to its specialist pages; the homepage links to ChatGPT. Withings and MyAllyFile remain covered on `/health`.
-- Publication, Search Console baseline capture, a single post-deploy indexing request, and the post-recrawl comparison remain separate gates. See `docs/marketing/HOMESCHOOL_SEO_TEST.md`; do not claim sitemap inclusion means Google indexed a page.
+- PR420 deployed as v0.14.1; permanent demo RLS fix PR421 deployed as v0.14.2. Exact-page baseline November 7–December 4: 0 impressions / 0 clicks, CSV verified. Indexing was requested successfully ONCE December 6 at 21:24:47 UTC; never repeat. Google-index recrawl and the next 28 complete report days remain pending, with daily follow-up active. See `docs/marketing/HOMESCHOOL_SEO_TEST.md`; sitemap inclusion does not prove indexing.
+- Desktop/mobile live browser captures verified the homepage, attendance page, article and their demo links. Small tracker labels on mobile can be inspected through the full-size screenshot link; this follow-up changes no billing or demo access.
 - Parent demo sign-in preserves the exact `/school/records` destination. The shared hosted demo remains read-only: its API is also used by real Cloud households, so granting it writable subscription access without tenant-specific external-action protections would expand the public sandbox beyond this SEO test. Reset only the fictional data; do not change billing or assistant capabilities.
 
 ## Release v0.14.0
