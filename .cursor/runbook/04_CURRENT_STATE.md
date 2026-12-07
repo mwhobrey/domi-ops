@@ -1,8 +1,8 @@
 # Current state
 
-## Founding beta lifecycle (local, disabled)
+## Founding beta lifecycle (draft PR, disabled)
 
-- Implementation is under review on `codex/founding-beta-lifecycle`; no beta changes are deployed, no codes issued, and no invitations sent. `FOUNDING_BETA_ENABLED`, `BILLING_LIFECYCLE_NOTICES_ENABLED` and `RETENTION_RECOVERY_POLICY_ENABLED` default false. Migrations 0111/0112 need admin migration plus app-role re-grant.
+- Implementation is under review in draft PR #423 on `codex/founding-beta-lifecycle`; no beta changes are deployed, no codes issued, and no invitations sent. `FOUNDING_BETA_ENABLED`, `BILLING_LIFECYCLE_NOTICES_ENABLED` and `RETENTION_RECOVERY_POLICY_ENABLED` default false. Migrations 0111/0112 need admin migration plus app-role re-grant.
 - Admission validates an approved-email-bound one-use code before no-card Checkout; webhooks protect both trial/cancellation deadlines before provisioning. Keep this household requires a current owner's explicit price/date consent and preserves the same household; before-expiry conversion uses setup mode, after-expiry reactivation has no trial. Feedback extends both deadlines to six calendar months from original start.
 - Stripe Dashboard inspection found test/live Smart Retries up to eight times in two weeks; live card-failure emails off, first failure leaves past due, exhausted retries cancel. Domi Ops retains its separate 72-hour grace and now preserves that cutoff through retries/later cancellation. Notice delivery is at least once across an SMTP-success/DB-failure boundary, not exactly once.
 - Restricted-role synthetic billing, beta, notice and archive tests pass. Real sandbox no-charge expiry (including attached card), explicit same-household paid conversion and failed-renewal receipts remain required. User deferred API access; do not ask for the expired key again or substitute Dashboard configuration for receipts.
