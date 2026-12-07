@@ -2,7 +2,7 @@
 
 ## Release boundary
 
-Implementation is under review on `codex/founding-beta-lifecycle`. This is not a launch receipt. No tester codes have been issued, no beta has been enabled, and no invitations have been sent.
+The implementation is prepared behind disabled flags in PR #423. Merging source is separate from deploying or enabling the beta; this is not a launch receipt. No tester codes have been issued, no beta has been enabled, and no invitations have been sent.
 
 The bundle remains $12/month or $120/year. Public Checkout requires a card, starts a 14-day trial for fresh signups, and offers no promotion-code entry. Reactivation has no second trial. Migrations 0111 and 0112 add beta admissions, explicit paid-choice intents, access dates and owner-notice receipts. Apply with the admin connection, then re-grant the restricted app role using the normal deployment pipeline.
 
