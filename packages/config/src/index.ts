@@ -221,6 +221,9 @@ export const envSchema = z
     STRIPE_PRICE_STARTER_MONTHLY: z.string().optional(),
     /** Stripe Price id for Starter annual ($120/yr). */
     STRIPE_PRICE_STARTER_ANNUAL: z.string().optional(),
+    FOUNDING_BETA_ENABLED: z.string().optional().transform((v) => v === "true" || v === "1"),
+    BILLING_LIFECYCLE_NOTICES_ENABLED: z.string().optional().transform((v) => v === "true" || v === "1"),
+    RETENTION_RECOVERY_POLICY_ENABLED: z.string().optional().transform((v) => v === "true" || v === "1"),
   })
   .superRefine((data, ctx) => {
     if (data.MCP_WRITES_ENABLED && (!data.MCP_ENABLED || data.DEMO_MODE || !data.ENCRYPTION_KEY || !data.MCP_WRITE_SCOPES?.length)) {

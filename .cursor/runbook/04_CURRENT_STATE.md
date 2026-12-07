@@ -1,5 +1,13 @@
 # Current state
 
+## Founding beta lifecycle (disabled)
+
+- PR #423 contains the gated implementation; no beta changes are deployed, no codes issued, and no invitations sent. `FOUNDING_BETA_ENABLED`, `BILLING_LIFECYCLE_NOTICES_ENABLED` and `RETENTION_RECOVERY_POLICY_ENABLED` default false. Migrations 0111/0112 need admin migration plus app-role re-grant.
+- Admission validates an approved-email-bound one-use code before no-card Checkout; webhooks protect both trial/cancellation deadlines before provisioning. Keep this household requires a current owner's explicit price/date consent and preserves the same household; before-expiry conversion uses setup mode, after-expiry reactivation has no trial. Feedback extends both deadlines to six calendar months from original start.
+- Stripe Dashboard inspection found test/live Smart Retries up to eight times in two weeks; live card-failure emails off, first failure leaves past due, exhausted retries cancel. Domi Ops retains its separate 72-hour grace and now preserves that cutoff through retries/later cancellation. Notice delivery is at least once across an SMTP-success/DB-failure boundary, not exactly once.
+- Restricted-role synthetic billing, beta, notice and archive tests pass. Real sandbox no-charge expiry (including attached card), explicit same-household paid conversion and failed-renewal receipts remain required. User deferred API access; do not ask for the expired key again or substitute Dashboard configuration for receipts.
+- Authenticated December 7 inspection confirms seven-day managed PostgreSQL PITR (November 30–December 7 available). Spaces is empty with versioning disabled; the hosted Droplet has no automated backups or snapshots. Actual deployed file storage and independent host backups remain to be verified. Whole-household deletion/independent restore suppression and diagnostic/feedback rotation remain unverified. No proposed deletion date or purge enablement. See `docs/FOUNDING_BETA.md` and `docs/RETENTION_VERIFICATION.md`.
+
 ## Hosted demo attendance reset
 
 - The December 6 live reset log showed `school_instruction_days` inserts rejected by RLS. The outer worker-scan context does not satisfy newer attendance tables' tenant-only policies, rolling back the entire nightly reset.

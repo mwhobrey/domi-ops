@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import type { Env } from "@domi-ops/config";
 import { householdModuleCeiling, isModuleEnabled, normalizeHouseholdModulesSelection } from "@domi-ops/config";
 import type { Database } from "@domi-ops/db";
-import { calendarConnections, googleDocsConnections, healthMyallyfileLinks, healthWithingsLinks, householdMembers, households, householdSubscriptions } from "@domi-ops/db";
+import { billingBetaAdmissions, calendarConnections, googleDocsConnections, healthMyallyfileLinks, healthWithingsLinks, householdMembers, households, householdSubscriptions, withSystemContext } from "@domi-ops/db";
 import { and, eq, isNull, or } from "drizzle-orm";
 import {
   canProvisionMembers,
@@ -77,6 +77,9 @@ export function householdRoutes(db: Database, env: Env) {
       currentPeriodEnd?: Date | null;
       cancelAtPeriodEnd?: boolean | null;
       billingProvider?: string | null;
+      scheduledCancelAt?: Date | null;
+      pastDueSince?: Date | null;
+      readOnlySince?: Date | null;
       telemetryOptIn?: boolean;
     },
     modulesEntitled: string[] | null,
@@ -106,6 +109,11 @@ export function householdRoutes(db: Database, env: Env) {
       currentPeriodEnd: row.currentPeriodEnd?.toISOString() ?? null,
       cancelAtPeriodEnd: row.cancelAtPeriodEnd ?? false,
       billingProvider: row.billingProvider ?? null,
+      scheduledCancelAt: row.scheduledCancelAt?.toISOString() ?? null,
+      pastDueSince: row.pastDueSince?.toISOString() ?? null,
+      readOnlySince: row.readOnlySince?.toISOString() ?? null,
+      recoveryEndsAt: env.RETENTION_RECOVERY_POLICY_ENABLED && row.readOnlySince
+        ? new Date(row.readOnlySince.getTime() + 90 * 86400000).toISOString() : null,
     };
   }
 
@@ -130,6 +138,9 @@ export function householdRoutes(db: Database, env: Env) {
         currentPeriodEnd: householdSubscriptions.currentPeriodEnd,
         cancelAtPeriodEnd: householdSubscriptions.cancelAtPeriodEnd,
         billingProvider: householdSubscriptions.provider,
+        scheduledCancelAt: householdSubscriptions.scheduledCancelAt,
+        pastDueSince: householdSubscriptions.pastDueSince,
+        readOnlySince: householdSubscriptions.readOnlySince,
       })
       .from(households)
       .leftJoin(householdSubscriptions, eq(householdSubscriptions.householdId, households.id))
@@ -139,7 +150,8 @@ export function householdRoutes(db: Database, env: Env) {
     const modulesEntitled = row.modulesEntitled
       ? (JSON.parse(row.modulesEntitled) as string[])
       : null;
-    return c.json(serializeHouseholdSettings(row, modulesEntitled));
+    const [beta] = await withSystemContext(db, (tx) => tx.select({ trialEndsAt: billingBetaAdmissions.trialEndsAt, convertedAt: billingBetaAdmissions.convertedAt }).from(billingBetaAdmissions).where(eq(billingBetaAdmissions.householdId, auth.householdId)).limit(1));
+    return c.json({ ...serializeHouseholdSettings(row, modulesEntitled), foundingBeta: beta ? { endsAt: beta.trialEndsAt?.toISOString() ?? null, convertedAt: beta.convertedAt?.toISOString() ?? null } : null });
   });
 
   app.patch("/household/settings", async (c) => {

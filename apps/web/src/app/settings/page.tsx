@@ -36,6 +36,9 @@ export default async function SettingsPage() {
     cancelAtPeriodEnd: false,
     billingProvider: null as string | null,
     telemetryOptIn: false,
+    foundingBeta: null as { endsAt: string | null; convertedAt: string | null } | null,
+    pastDueSince: null as string | null,
+    recoveryEndsAt: null as string | null,
   };
   let integrations: HouseholdIntegrationsStatus | null = null;
   let loadError: string | null = null;
@@ -76,6 +79,9 @@ export default async function SettingsPage() {
                 billingProvider={household.billingProvider}
                 isOwner={profile.role === "owner"}
                 timeZone={household.timezone}
+                foundingBeta={household.foundingBeta}
+                pastDueSince={household.pastDueSince}
+                recoveryEndsAt={household.recoveryEndsAt}
               />
             ) : null}
             <HouseholdSettingsEditor initial={household} />

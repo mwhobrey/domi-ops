@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { eq, inArray } from "drizzle-orm";
 import { decryptSensitive, encryptSensitive } from "@domi-ops/crypto";
-import { baAccounts, closeDb, createDb, driveFolders, driveObjects, goalMilestones, goals, healthEvents, householdMembers, households, householdSubscriptions, schoolAssignments, schoolClasses, users, withHouseholdContext, withSystemContext, type Database } from "./index.js";
+import { baAccounts, billingBetaAdmissions, billingKeepIntents, billingLifecycleNotices, closeDb, createDb, driveFolders, driveObjects, goalMilestones, goals, healthEvents, householdMembers, households, householdSubscriptions, schoolAssignments, schoolClasses, users, withHouseholdContext, withSystemContext, type Database } from "./index.js";
 import { exportHouseholdArchive, restoreHouseholdArchive, type ArchiveObjectStore } from "./household-archive.js";
 const sourceUrl = process.env.HOSTED_TEST_DATABASE_URL, targetUrl = process.env.HOSTED_ARCHIVE_RESTORE_TEST_DATABASE_URL;
 const sourceKey = "source-key-for-private-household-fixtures-only", targetKey = "different-target-encryption-key-for-fixtures", archiveKey = "separate-transfer-key-for-one-archive-only";
@@ -28,6 +28,9 @@ const sourceKey = "source-key-for-private-household-fixtures-only", targetKey = 
       const [m] = await tx.insert(householdMembers).values({ householdId: h.id, userId: u.id, role: "owner", name: "Private synthetic person", avatarKey: `avatars/${h.id}/photo.txt` }).returning(); memberIds.push(m.id);
       await tx.insert(baAccounts).values([{ userId: u.id, accountId: u.id, providerId: "credential", password: "synthetic-password-hash" }, { userId: u.id, accountId: randomUUID(), providerId: "google", accessToken: "synthetic-provider-token-must-not-transfer" }]);
       await tx.insert(householdSubscriptions).values({ householdId: h.id, modulesEntitled: '["core"]', stripeCustomerId: `cus_${randomUUID()}`, status: "active" });
+      await tx.insert(billingBetaAdmissions).values({ householdId: h.id, codeHash: String(i).repeat(64), approvedEmailHash: "a".repeat(64), expiresAt: new Date() });
+      await tx.insert(billingKeepIntents).values({ householdId: h.id, ownerUserId: u.id, priorSubscriptionId: "sub_synthetic", plan: "monthly", priceId: "price_synthetic", amount: 1200, firstChargeAt: new Date(), mode: "setup", expiresAt: new Date() });
+      await tx.insert(billingLifecycleNotices).values({ householdId: h.id, ownerUserId: u.id, subscriptionId: "sub_synthetic", kind: "payment_failed", anchorAt: new Date() });
       await withHouseholdContext(tx, h.id, async (tx) => {
       await tx.insert(healthEvents).values({ householdId: h.id, memberId: m.id, title: encryptSensitive("Synthetic private health title", sourceKey), visibility: "private", createdByUserId: u.id });
       const [folder] = await tx.insert(driveFolders).values({ householdId: h.id, name: "Parent" }).returning();
@@ -75,6 +78,9 @@ const sourceKey = "source-key-for-private-household-fixtures-only", targetKey = 
       expect(await tx.select().from(users)).toHaveLength(1);
       const accounts = await tx.select().from(baAccounts); expect(accounts).toHaveLength(1); expect(accounts[0]).toMatchObject({ providerId: "credential", password: "synthetic-password-hash", accessToken: null });
       expect(await tx.select().from(householdSubscriptions)).toHaveLength(0);
+      expect(await tx.select().from(billingBetaAdmissions)).toHaveLength(0);
+      expect(await tx.select().from(billingKeepIntents)).toHaveLength(0);
+      expect(await tx.select().from(billingLifecycleNotices)).toHaveLength(0);
       const [health] = await tx.select().from(healthEvents); expect(health.visibility).toBe("private"); expect(decryptSensitive(health.title, targetKey)).toBe("Synthetic private health title"); expect(() => decryptSensitive(health.title, sourceKey)).toThrow();
       expect(await tx.select().from(driveFolders)).toHaveLength(2);
       expect((await tx.select().from(driveObjects))[0].visibility).toBe("private");

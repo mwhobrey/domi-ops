@@ -38,6 +38,9 @@ const NOT_READ_BY_WORKER_SCANS = new Set([
   "browser_uploads",
   // Checkout intents are system-scoped only; no cross-tenant reminder reads payment requests.
   "billing_checkout_intents",
+  // Admission and notice delivery use explicit system access; paid choices use household/owner authorization.
+  // The lifecycle worker deliberately uses system access, never the generic worker_scan capability.
+  "billing_beta_admissions", "billing_keep_intents", "billing_lifecycle_notices",
   // Invitation lookup/acceptance is explicit system work; ordinary management is tenant-scoped.
   "household_invitations",
   "health_member_acl",

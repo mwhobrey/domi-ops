@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import Stripe from "stripe";
 import { createHmac, randomUUID } from "node:crypto";
 import { getCookie, setCookie } from "hono/cookie";
@@ -9,6 +10,7 @@ import type { Database } from "@domi-ops/db";
 import {
   baAccounts,
   billingCheckoutIntents,
+  billingBetaAdmissions,
   getBaseDb,
   households,
   householdMembers,
@@ -20,6 +22,9 @@ import {
 import { hashPassword } from "@domi-ops/auth";
 import type { AppVariables } from "../middleware/auth.js";
 import { stripeSubscriptionState } from "../lib/stripe-subscription.js";
+import { BetaAdmissionError, createBetaCheckout, protectBetaSubscription, redeemBetaAdmission } from "../lib/founding-beta.js";
+import { completeKeepSetup, confirmKeepHousehold, quoteKeepHousehold, recordKeepPaidCompletion, validateKeepPaidSession } from "../lib/founding-beta-keep.js";
+import { assertStarterPrice } from "../lib/founding-beta-policy.js";
 
 const ALL_MODULES = JSON.stringify(HOSTED_HOUSEHOLD_MODULES);
 const STARTER_QUOTA_BYTES = 26_843_545_600; // 25 GB
@@ -56,6 +61,8 @@ export async function upsertSubscription(
     currentPeriodEnd = null,
     pastDueSince = null,
     cancelAtPeriodEnd = false,
+    scheduledCancelAt = null,
+    readOnlySince = null,
     provider = "stripe",
     sourceUpdatedAt = new Date(),
   }: {
@@ -67,6 +74,8 @@ export async function upsertSubscription(
     currentPeriodEnd?: Date | null;
     pastDueSince?: Date | null;
     cancelAtPeriodEnd?: boolean;
+    scheduledCancelAt?: Date | null;
+    readOnlySince?: Date | null;
     provider?: "stripe" | "revenuecat";
     sourceUpdatedAt?: Date;
   },
@@ -80,7 +89,7 @@ export async function upsertSubscription(
       stripeSubscriptionId,
       status,
       trialEndsAt,
-      currentPeriodEnd, pastDueSince, cancelAtPeriodEnd, provider, sourceUpdatedAt,
+      currentPeriodEnd, pastDueSince, cancelAtPeriodEnd, scheduledCancelAt, readOnlySince, provider, sourceUpdatedAt,
     })
     .onConflictDoUpdate({
       target: householdSubscriptions.householdId,
@@ -89,7 +98,7 @@ export async function upsertSubscription(
         stripeSubscriptionId,
         status,
         trialEndsAt,
-        currentPeriodEnd, pastDueSince, cancelAtPeriodEnd, provider, sourceUpdatedAt,
+        currentPeriodEnd, pastDueSince, cancelAtPeriodEnd, scheduledCancelAt, readOnlySince, provider, sourceUpdatedAt,
         modulesEntitled: sql`case when ${householdSubscriptions.modulesEntitled}::jsonb @> '["core","school","calendar_sync","drive","health"]'::jsonb then ${ALL_MODULES} else ${householdSubscriptions.modulesEntitled} end`,
         updatedAt: new Date(),
       },
@@ -172,6 +181,9 @@ export function billingRoutes(db: Database, env: Env, stripeFactory = makeStripe
   const app = new Hono<{ Variables: AppVariables }>();
   // Purchase intents must commit independently of any authenticated tenant request.
   const checkoutDb = getBaseDb(db);
+  const boundedBillingBody = bodyLimit({ maxSize: 4096 });
+  app.use("/beta/checkout", boundedBillingBody);
+  app.use("/keep/*", boundedBillingBody);
 
   // Only available on hosted deployments with Stripe configured.
   app.post("/webhook", async (c) => {
@@ -204,6 +216,14 @@ export function billingRoutes(db: Database, env: Env, stripeFactory = makeStripe
         switch (event.type) {
           case "checkout.session.completed": {
             const session = event.data.object as Stripe.Checkout.Session;
+            if (session.mode === "setup" && session.metadata?.domiKeepIntentId) {
+              const kept = await completeKeepSetup(tx, stripe, session);
+              if (kept) {
+                const [existing] = await tx.select().from(householdSubscriptions).where(eq(householdSubscriptions.householdId, kept.householdId));
+                await upsertSubscription(tx, { householdId: kept.householdId, stripeCustomerId: kept.customerId, stripeSubscriptionId: kept.subscription.id, ...stripeSubscriptionState(kept.subscription, existing) });
+              }
+              break;
+            }
             if (session.mode !== "subscription" || !session.subscription || !session.customer) break;
 
             const customerId = typeof session.customer === "string" ? session.customer : session.customer.id;
@@ -222,19 +242,23 @@ export function billingRoutes(db: Database, env: Env, stripeFactory = makeStripe
               ownerUserId = u?.id ?? null;
             }
 
+            if (ownerUserId) await lockBillingIdentity(tx, `owner:${ownerUserId}`);
+            const sub = await protectBetaSubscription(tx, stripe, await stripe.subscriptions.retrieve(subscriptionId));
+            if (!sub) break;
+            await validateKeepPaidSession(tx, session, sub);
             const householdId = await resolveOrProvisionHousehold(
               tx,
               customerId,
               sessionCustomerEmail(session),
               ownerUserId,
             );
-            const sub = await stripe.subscriptions.retrieve(subscriptionId);
 
+            const [priorState] = await tx.select().from(householdSubscriptions).where(eq(householdSubscriptions.householdId, householdId)).limit(1);
             const accepted = await upsertSubscription(tx, {
               householdId,
               stripeCustomerId: customerId,
               stripeSubscriptionId: subscriptionId,
-              ...stripeSubscriptionState(sub),
+              ...stripeSubscriptionState(sub, priorState?.stripeSubscriptionId === sub.id ? priorState : undefined),
             });
             if (!accepted) {
               // Cancel the known losing subscription, including its automatic renewal.
@@ -242,6 +266,8 @@ export function billingRoutes(db: Database, env: Env, stripeFactory = makeStripe
               if (sub.status !== "canceled") await stripe.subscriptions.cancel(subscriptionId);
               return;
             }
+            await redeemBetaAdmission(tx, session, sub, householdId);
+            await recordKeepPaidCompletion(tx, session, householdId);
 
             // Stamp the household storage quota and tier.
             await tx
@@ -284,14 +310,22 @@ export function billingRoutes(db: Database, env: Env, stripeFactory = makeStripe
             if (!customerId) break;
             await lockBillingIdentity(tx, `customer:${customerId}`);
             const [existing] = await tx.select().from(householdSubscriptions).where(eq(householdSubscriptions.stripeCustomerId, customerId)).limit(1);
-            if (!existing?.stripeSubscriptionId || existing.provider !== "stripe") break;
+            if (!existing?.stripeSubscriptionId || existing.provider !== "stripe") {
+              if (object.object === "subscription" && object.metadata?.domiBetaAdmissionId) {
+                await protectBetaSubscription(tx, stripe, await stripe.subscriptions.retrieve(object.id));
+              }
+              break;
+            }
             const eventSubscription = object.object === "subscription" ? object.id
               : object.parent?.subscription_details?.subscription;
             const eventSubscriptionId = typeof eventSubscription === "string" ? eventSubscription : eventSubscription?.id;
             // Never let an unrelated invoice or losing duplicate subscription change access.
             if (eventSubscriptionId !== existing.stripeSubscriptionId) break;
-            const latest = await stripe.subscriptions.retrieve(existing.stripeSubscriptionId);
-            await tx.update(householdSubscriptions).set({ ...stripeSubscriptionState(latest, existing), updatedAt: new Date() }).where(eq(householdSubscriptions.id, existing.id));
+            const latest = await protectBetaSubscription(tx, stripe, await stripe.subscriptions.retrieve(existing.stripeSubscriptionId));
+            if (!latest) break;
+            const latestInvoiceId = typeof latest.latest_invoice === "string" ? latest.latest_invoice : latest.latest_invoice?.id;
+            const failureAt = event.type === "invoice.payment_failed" && object.id === latestInvoiceId ? new Date(event.created * 1000) : undefined;
+            await tx.update(householdSubscriptions).set({ ...stripeSubscriptionState(latest, existing, failureAt), updatedAt: new Date() }).where(eq(householdSubscriptions.id, existing.id));
             break;
           }
 
@@ -316,6 +350,8 @@ export function billingRoutes(db: Database, env: Env, stripeFactory = makeStripe
     if (ua.includes("capacitor") || c.req.header("x-domi-native") === "1") return c.json({ error: "use_store_subscription_management" }, 403);
     const [subscription] = await db.select().from(householdSubscriptions).where(eq(householdSubscriptions.householdId, auth.householdId)).limit(1);
     if (!subscription?.stripeCustomerId || subscription.provider !== "stripe") return c.json({ error: "use_store_subscription_management" }, 409);
+    const [beta] = await withSystemContext(db, (tx) => tx.select().from(billingBetaAdmissions).where(eq(billingBetaAdmissions.householdId, auth.householdId)).limit(1));
+    if (beta && !beta.convertedAt) return c.json({ error: "beta_requires_explicit_keep", message: "Your beta ends without billing. Use Keep this household to choose paid renewal." }, 409);
     try {
       const portal = await stripeFactory(env.STRIPE_SECRET_KEY!).billingPortal.sessions.create({
         customer: subscription.stripeCustomerId,
@@ -343,12 +379,14 @@ export function billingRoutes(db: Database, env: Env, stripeFactory = makeStripe
         return user ? "ok" : "unauthorized";
       }
       if (member.role !== "owner") return "owner_required";
+      const [beta] = await tx.select().from(billingBetaAdmissions).where(eq(billingBetaAdmissions.householdId, member.householdId)).limit(1);
+      if (beta && !beta.convertedAt) return "beta_confirmation_required";
       const [sub] = await tx.select().from(householdSubscriptions).where(eq(householdSubscriptions.householdId, member.householdId)).limit(1);
       if (sub?.status !== "canceled" && sub?.provider === "stripe") return "web_subscription_active";
       if (c.req.query("action") !== "restore" && sub && sub.status !== "canceled") return "subscription_already_active";
       return "ok";
     });
-    if (result !== "ok") return c.json({ error: result, message: result === "web_subscription_active" ? "Manage your existing web subscription in a browser before switching billing providers." : result === "subscription_already_active" ? "Manage the existing store subscription instead of starting another purchase." : "The household owner must sign in before purchasing." }, result === "unauthorized" ? 401 : result === "owner_required" ? 403 : 409);
+    if (result !== "ok") return c.json({ error: result, message: result === "beta_confirmation_required" ? "This founding beta is managed separately. Contact support about continuing." : result === "web_subscription_active" ? "Manage your existing web subscription in a browser before switching billing providers." : result === "subscription_already_active" ? "Manage the existing store subscription instead of starting another purchase." : "The household owner must sign in before purchasing." }, result === "unauthorized" ? 401 : result === "owner_required" ? 403 : 409);
     return c.json({ userId });
   });
 
@@ -410,6 +448,8 @@ export function billingRoutes(db: Database, env: Env, stripeFactory = makeStripe
       // here would start a second, unrelated Stripe customer + subscription that no one manages.
       // Send them to the app instead.
       if (member) {
+        const [beta] = await withSystemContext(checkoutDb, (tx) => tx.select().from(billingBetaAdmissions).where(eq(billingBetaAdmissions.householdId, member.householdId)).limit(1));
+        if (beta) return c.redirect(`${appUrl}/settings`, 303);
         const [subscription] = await withSystemContext(db, (tx) => tx.select().from(householdSubscriptions).where(eq(householdSubscriptions.householdId, member.householdId)).limit(1));
         if (member.role !== "owner" || subscription?.provider !== "stripe" || subscription.status !== "canceled" || !subscription.stripeCustomerId || !subscription.stripeSubscriptionId) return c.redirect(`${appUrl}/settings`, 303);
         reactivation = { householdId: member.householdId, customerId: subscription.stripeCustomerId, subscriptionId: subscription.stripeSubscriptionId };
@@ -459,6 +499,7 @@ export function billingRoutes(db: Database, env: Env, stripeFactory = makeStripe
         : await stripe.customers.create({}, { idempotencyKey: `domi-customer:${intent.id}` });
       await withSystemContext(checkoutDb, (tx) => tx.update(billingCheckoutIntents).set({ stripeCustomerId: customer.id }).where(eq(billingCheckoutIntents.id, intent.id)));
       const lockedPrice = intent.plan === "annual" ? env.STRIPE_PRICE_STARTER_ANNUAL : env.STRIPE_PRICE_STARTER_MONTHLY;
+      assertStarterPrice(await stripe.prices.retrieve(lockedPrice!), intent.plan === "annual" ? "annual" : "monthly");
       const session = await stripe.checkout.sessions.create({
         mode: "subscription",
         customer: customer.id,
@@ -467,7 +508,8 @@ export function billingRoutes(db: Database, env: Env, stripeFactory = makeStripe
           ...(!reactivation ? { trial_period_days: 14 } : {}),
           ...(callerUserId ? { metadata: { whomeUserId: callerUserId } } : {}),
         },
-        allow_promotion_codes: true,
+        payment_method_collection: "always",
+        allow_promotion_codes: false,
         ...(callerUserId ? { client_reference_id: callerUserId } : {}),
         success_url: `${appUrl}/setup?session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${marketingUrl}/pricing`,
@@ -483,6 +525,71 @@ export function billingRoutes(db: Database, env: Env, stripeFactory = makeStripe
     } catch (err) {
       console.error("[billing] checkout error:", err);
       return c.json({ error: "server_error" }, 500);
+    }
+  });
+
+  app.post("/beta/checkout", async (c) => {
+    if (!env.FOUNDING_BETA_ENABLED || !isHostedDeployment(env) || !isStripeConfigured(env) || env.DEMO_MODE) return c.json({ error: "not_found" }, 404);
+    if (c.get("auth")) return c.json({ error: "household_already_exists", message: "Contact support about beta eligibility for an existing household." }, 409);
+    const allowedOrigins = [new URL(env.PUBLIC_APP_URL).origin, new URL(env.PUBLIC_MARKETING_URL ?? "https://domi-ops.com").origin];
+    if (!allowedOrigins.includes(c.req.header("origin") ?? "")) return c.json({ error: "invalid_origin" }, 403);
+    const ua = (c.req.header("user-agent") ?? "").toLowerCase();
+    if (ua.includes("capacitor") || c.req.header("x-domi-native") === "1") return c.json({ error: "use_web_browser" }, 403);
+    const body = await c.req.parseBody();
+    if (typeof body.code !== "string" || typeof body.email !== "string") return c.json({ error: "invalid_beta_code" }, 400);
+    let browserId = getCookie(c, "domi_checkout");
+    if (!browserId || !/^[0-9a-f-]{36}$/.test(browserId)) {
+      browserId = randomUUID();
+      setCookie(c, "domi_checkout", browserId, { httpOnly: true, secure: new URL(env.PUBLIC_APP_URL).protocol === "https:", sameSite: "Lax", path: "/api/billing", maxAge: 31536000 });
+    }
+    const principalKey = createHmac("sha256", env.SESSION_SECRET!).update(c.get("userId") ? `beta-user:${c.get("userId")}` : `beta-browser:${browserId}`).digest("hex");
+    try {
+      const url = await createBetaCheckout(checkoutDb, env, stripeFactory(env.STRIPE_SECRET_KEY!), { code: body.code, email: body.email, principalKey, ownerUserId: c.get("userId") ?? undefined });
+      return c.redirect(url, 303);
+    } catch (error) {
+      if (error instanceof BetaAdmissionError) {
+        if (c.req.header("accept")?.includes("text/html")) {
+          const url = new URL("/beta", env.PUBLIC_MARKETING_URL ?? "https://domi-ops.com");
+          url.searchParams.set("error", error.code);
+          return c.redirect(url.toString(), 303);
+        }
+        return c.json({ error: error.code }, error.status);
+      }
+      console.error("[billing] beta checkout failed");
+      return c.json({ error: "checkout_unavailable" }, 503);
+    }
+  });
+
+  app.post("/keep/quote", async (c) => {
+    const auth = c.get("auth");
+    if (!auth || auth.role !== "owner") return c.json({ error: "owner_required" }, 403);
+    if (!isHostedDeployment(env) || !isStripeConfigured(env) || env.DEMO_MODE) return c.json({ error: "not_found" }, 404);
+    if ((c.req.header("user-agent") ?? "").toLowerCase().includes("capacitor") || c.req.header("x-domi-native") === "1") return c.json({ error: "use_web_browser" }, 403);
+    if (c.req.header("origin") !== new URL(env.PUBLIC_APP_URL).origin) return c.json({ error: "invalid_origin" }, 403);
+    const body = await c.req.json<{ plan?: unknown }>().catch(() => null);
+    if (body?.plan !== "monthly" && body?.plan !== "annual") return c.json({ error: "invalid_plan" }, 400);
+    try {
+      return c.json(await quoteKeepHousehold(checkoutDb, env, stripeFactory(env.STRIPE_SECRET_KEY!), { householdId: auth.householdId, ownerUserId: auth.userId, plan: body.plan }));
+    } catch (error) {
+      if (error instanceof BetaAdmissionError) return c.json({ error: error.code }, error.status);
+      return c.json({ error: "billing_unavailable" }, 503);
+    }
+  });
+
+  app.post("/keep/confirm", async (c) => {
+    const auth = c.get("auth");
+    if (!auth || auth.role !== "owner") return c.json({ error: "owner_required" }, 403);
+    if (!isHostedDeployment(env) || !isStripeConfigured(env) || env.DEMO_MODE) return c.json({ error: "not_found" }, 404);
+    if ((c.req.header("user-agent") ?? "").toLowerCase().includes("capacitor") || c.req.header("x-domi-native") === "1") return c.json({ error: "use_web_browser" }, 403);
+    if (c.req.header("origin") !== new URL(env.PUBLIC_APP_URL).origin) return c.json({ error: "invalid_origin" }, 403);
+    const body = await c.req.json<{ quoteId?: unknown; confirmed?: unknown }>().catch(() => null);
+    if (body?.confirmed !== true || typeof body.quoteId !== "string" || !/^[0-9a-f-]{36}$/.test(body.quoteId)) return c.json({ error: "explicit_confirmation_required" }, 400);
+    try {
+      const url = await confirmKeepHousehold(checkoutDb, env, stripeFactory(env.STRIPE_SECRET_KEY!), { householdId: auth.householdId, ownerUserId: auth.userId, quoteId: body.quoteId });
+      return c.json({ url });
+    } catch (error) {
+      if (error instanceof BetaAdmissionError) return c.json({ error: error.code }, error.status);
+      return c.json({ error: "billing_unavailable" }, 503);
     }
   });
 

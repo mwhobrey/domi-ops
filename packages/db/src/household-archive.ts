@@ -22,7 +22,8 @@ export type ArchiveObjectStore = {
 };
 // Operational credentials, public bearer links, queued jobs, receipts and billing stay on the source.
 const OMIT = new Set([
-  "billing_checkout_intents", "browser_uploads", "household_subscriptions", "household_invitations",
+  "billing_checkout_intents", "billing_beta_admissions", "billing_keep_intents", "billing_lifecycle_notices",
+  "browser_uploads", "household_subscriptions", "household_invitations",
   "calendar_connections", "google_docs_connections", "linked_google_calendars", "calendar_category_import_mappings", "calendar_sync_outbox",
   "health_withings_links", "health_myallyfile_links", "drive_share_tokens", "school_submission_google_copies",
   "user_notifications", "import_records", "expense_budget_alert_sent",

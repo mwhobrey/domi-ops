@@ -1,0 +1,56 @@
+# Founding beta and household lifecycle
+
+## Release boundary
+
+The implementation is prepared behind disabled flags in PR #423. Merging source is separate from deploying or enabling the beta; this is not a launch receipt. No tester codes have been issued, no beta has been enabled, and no invitations have been sent.
+
+The bundle remains $12/month or $120/year. Public Checkout requires a card, starts a 14-day trial for fresh signups, and offers no promotion-code entry. Reactivation has no second trial. Migrations 0111 and 0112 add beta admissions, explicit paid-choice intents, access dates and owner-notice receipts. Apply with the admin connection, then re-grant the restricted app role using the normal deployment pipeline.
+
+Keep these independent flags false until their gates pass:
+
+| Flag | Enables | Required evidence |
+| --- | --- | --- |
+| `FOUNDING_BETA_ENABLED` | Private code redemption route | Real sandbox admission, duplicate/out-of-order webhook, expiry with and without an attached card, and explicit conversion receipts |
+| `BILLING_LIFECYCLE_NOTICES_ENABLED` | Worker owner-email checks every minute | Restricted-role tests, captured SMTP notices, failed-renewal/grace/recovery sandbox run; current retry settings rechecked |
+| `RETENTION_RECOVERY_POLICY_ENABLED` | Proposed 90-day recovery date and warning | Verified deletion, objects/integrations/shares, backup rotation and restore suppression rehearsal |
+
+There is no purge scheduler in this change. Enabling recovery messaging does not schedule deletion. Do not enable that messaging or promise a purge date before the retention gate is complete.
+
+## Admission and feedback
+
+`/beta` is an unlisted, noindex admission page, not the application form or a public discount. Domi Ops validates a high-entropy one-use code, its approved adult email, expiration and browser/account reservation before contacting Stripe. Only digests are stored for the code/email binding; email hashing is not a promise of anonymization. Invalid, expired, redeemed or differently reserved codes cannot grant access. Preserve the raw code privately when issuing it; it is displayed once by the operator CLI.
+
+`scripts/founding-beta.mts --help` documents issuance and feedback extension. Use explicit `BETA_DATABASE_URL` for the restricted application role; extension additionally requires `BETA_STRIPE_SECRET_KEY`. Do not use production credentials for rehearsal or paste keys/codes into issues, commits, screenshots or chat. Issue only after an adult applicant is approved. Existing households need operator eligibility review rather than a second household.
+
+Checkout uses a 60-day trial with no required payment method, not a coupon. The existing webhook provisions the household. Before granting beta access, the webhook verifies and sets both `trial_end` and `cancel_at` to the same deadline; missing-payment-method cancellation is an additional defense. A later attached card must not override scheduled cancellation. Checkout has no `cancel_at` creation parameter, so real webhook delivery and the card-attached expiry case are mandatory launch tests.
+
+Private feedback extension moves both deadlines to six calendar months from the original start, preserving time of day and clamping month-end dates. It does not add six months to the current end. The owner sees the exact timestamp and household time zone and receives an extension notice. If the owner already opted in while still trialing, the changed date restores no-charge scheduled expiry and requires fresh paid consent. A provider feedback marker reconciles a successful extension followed by a DB rollback. Repeating the extension after it was applied preserves any newer owner choice. An expired/canceled or already-paid subscription requires operator review; never silently start a paid subscription to extend feedback access.
+
+## Keep this household
+
+Only the current, unrevoked owner may quote or confirm. The owner chooses monthly or annual, sees the fixed price and first charge date, then checks explicit recurring-payment consent. A durable confirmed intent and Stripe idempotency key prevent parallel attempts from creating multiple paid subscriptions. Unknown outcomes older than Stripe's idempotency window require reconciliation rather than replay.
+
+Before expiry, Checkout is **setup mode**: it collects a card without charging. A verified completed SetupIntent updates the existing subscription's selected price and clears scheduled cancellation, while retaining the quoted trial end. If the end date/status changed before completion, leave cancellation intact and require fresh review; do not charge under stale consent. A provider metadata marker lets webhook retries reconcile a provider success followed by a database failure.
+
+After expiry, Checkout creates paid access on the existing customer without any trial fields. Completion must validate the recorded owner, customer, plan, paid status and intent. Reuse the household ID; never reset domain records, file keys, members or permission settings. Full-private-data archives exclude beta code hashes, paid-choice intents and notice receipts alongside other billing/authentication material.
+
+## Failure and recovery
+
+Dashboard inspection on December 6, 2026 found both test and live card retries set to Smart Retries, up to **eight attempts within two weeks**. Live settings leave the subscription past due on first renewal failure, cancel after all retries fail, and leave the invoice past due. Live card-failure, trial-ending and upcoming-renewal email switches were off. No Stripe setting was changed. Recheck before enabling notices; this is observed configuration, not a permanent vendor default.
+
+Domi Ops retains its separate **72-hour grace** from the first failure. Retries do not restart the clock. At the cutoff, mutations and product jobs/reminders stop; permission-limited reads and exports remain available. Successful payment restores the same household. Later Stripe cancellation must preserve the earlier read-only start. The worker sends failure, read-only and recovery notices only to current owners and warns seven days before unconverted beta expiry.
+
+Notice receipts are durable per household, subscription, owner, kind and access-window anchor. Workers serialize delivery and re-read current state before sending; normal polling/retries do not repeat delivered messages. SMTP acceptance and database commit cannot be atomic: a process/database failure after acceptance can still produce a duplicate on retry. A stable Message-ID reduces duplication; do not claim exactly-once email delivery. A failed household does not prevent checking the rest. No household content is included in email or failure logs.
+
+## Verification ledger
+
+| Check | Current evidence | Remaining gate |
+| --- | --- | --- |
+| Standard billing | Restricted-role billing suites: 17 passing tests, including explicit monthly/annual card-required trial terms | Real sandbox monthly and annual card-required $0-today/14-day first-invoice receipts |
+| Beta admission/conversion | Eight new restricted-role integration cases, synthetic Stripe, passing; signed webhook delivery before/after Checkout and duplicate paid completion preserve household, file metadata and members/permissions; a real DB lock-wait race rejects stale quotes after concurrent reactivation | Real Checkout/webhook, one household/subscription, card-attached no-charge expiry, paid conversion into same household |
+| Grace chronology | Four state tests, including retry/cancellation cutoff; real worker wrapper allows grace, stops at 72h, skips stale reminders on recovery and deduplicates the next current reminder | Real failed invoice and successful Stripe retry receipts |
+| Owner notices | Three restricted-role integration cases, injected mail sender, passing; actual mail helper accepted by isolated Mailpit and captured text/deadline/retry wording matched | Real sandbox transition receipts |
+| SEO | Live desktop/mobile renders captured; links/demo verified; single successful indexing request retained | Mobile screenshot release is publishing separately; indexed recrawl confirmed December 7, comparison window December 7–January 3 awaits complete data |
+| Retention | Existing archive boundary reviewed; new billing tables excluded | See `RETENTION_VERIFICATION.md`; no deletion-date promise or purge enablement |
+
+The saved Stripe test API key returned HTTP 401. The owner directed Dashboard use now and API access later. The authenticated Dashboard verifies configuration, but it does not replace the application's real no-card-signup-to-expiry and explicit paid-conversion receipts. Keep recruitment closed until both receipts exist.
