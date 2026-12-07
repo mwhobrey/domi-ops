@@ -10,8 +10,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1183.0",
-    "@aws-sdk/s3-request-presigner": "^3.1183.0",
+    "@aws-sdk/client-s3": "^3.1184.0",
+    "@aws-sdk/s3-request-presigner": "^3.1184.0",
     "@domi-ops/auth": "*",
     "@domi-ops/calendar-sync": "*",
     "@domi-ops/config": "*",
@@ -20,7 +20,7 @@
     "@hono/node-server": "^2.1.11",
     "@modelcontextprotocol/hono": "2.0.2",
     "@modelcontextprotocol/server": "2.4.0",
-    "@sentry/node": "^11.22.0",
+    "@sentry/node": "^11.23.0",
     "better-auth": "1.7.29",
     "drizzle-orm": "^0.45.4",
     "hono": "^4.13.19",
