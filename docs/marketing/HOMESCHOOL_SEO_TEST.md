@@ -2,7 +2,7 @@
 
 ## Scope and status
 
-Deployed December 6, 2026 through the repository release workflow: [PR #420](https://github.com/mwhobrey/domi-ops/pull/420), v0.14.1, commit `90947b8`. **Indexing was requested successfully once at 21:24:47 UTC, confirmed 21:25:14 UTC. Never repeat this request.** Google indexed recrawl and the subsequent 28-day comparison remain pending.
+Deployed December 6, 2026 through the repository release workflow: [PR #420](https://github.com/mwhobrey/domi-ops/pull/420), v0.14.1, commit `90947b8`. **Indexing was requested successfully once at 21:24:47 UTC, confirmed 21:25:14 UTC. Never repeat this request.** Google Index inspection on December 7 confirmed the post-deploy crawl; the comparison awaits complete December 7–January 3 report data.
 
 The permanent nightly demo reset fix shipped in [PR #421](https://github.com/mwhobrey/domi-ops/pull/421), v0.14.2, commit `2aee610`. The ordinary reset command passed after deployment. No database migration or new configuration was required. Reset cleanup is scoped to demo member IDs and refuses users with memberships in other households.
 
@@ -22,10 +22,10 @@ Capture total impressions first, then clicks, average position, and query rows a
 | --- | --- |
 | Baseline dates, filters, export, impressions | November 7–December 4, 2026; domain property `domi-ops.com`, Web, exact page `https://domi-ops.com/homeschool`, no other filters; 0 impressions, 0 clicks; query table says No data. Observed December 6 before deployment. Verified CSV export: [baseline ZIP](evidence/homeschool-baseline-2026-12-06.zip), 28 daily rows with zero impressions and clicks; Filters.csv preserves the exact page and search type. |
 | Deployment commit and time | `90947b81c1d3da78b0a40510c1e9f06cdbcc15d8`; official hosted deploy completed December 6, 2026 at 21:20:32 UTC. Permanent demo fix `2aee610c5503043af579735d3819bcfc4c18f8c5` deployed as v0.14.2. |
-| Live verification | Homepage, attendance page, article and specialist pages returned 200, expected titles/canonicals, indexable directives, sitemap entries and valid structured data. Browser captures reviewed at 1280×900 and 390×844 for homepage, attendance page and article; navigation to `/homeschool` and populated demo verified. The full-size image link is verified in the mobile release preview; verify the same link after release. |
+| Live verification | Homepage, attendance page, article and specialist pages returned 200, expected titles/canonicals, indexable directives, sitemap entries and valid structured data. Browser captures reviewed at 1280×900 and 390×844 for homepage, attendance page and article; navigation to `/homeschool` and populated demo verified. The v0.14.3 full-size image link was verified live December 7 at 1280×900 and 390×844; it opens the genuine tracker image, and native image zoom makes its labels readable. |
 | One indexing request time/result | December 6, 2026, 21:24:47 UTC; success confirmed 21:25:14 UTC: added to priority crawl queue. Do not repeat. Live test passed before requesting. |
-| First confirmed post-deploy Google crawl | Pending URL Inspection |
-| Post-recrawl 28-day range and impressions | Pending recrawl and complete report data |
+| First confirmed post-deploy Google crawl | Observed December 7 in Google Index URL Inspection: December 6, 2026 at 3:25:49 PM (client display), Googlebot smartphone, successful fetch, crawl/index allowed, page indexed; user canonical is the homeschool URL and Google-selected canonical is Inspected URL. |
+| Post-recrawl 28-day range and impressions | December 7, 2026–January 3, 2027 inclusive; partial crawl day excluded. Totals await complete Search Console data after the range ends. |
 
 ## After deployment: verify and request once
 
@@ -44,7 +44,7 @@ Compare total `/homeschool` impressions with the baseline, reporting the absolut
 
 This is an observational before/after test. Record other deployments, holiday timing and substantial search changes during the window. Do not attribute every impression change to the copy, and do not treat a crawl or index status alone as evidence of improved visibility.
 
-A daily follow-up in the originating chat checks for deployment and a confirmed recrawl before fixing the comparison window. It must preserve the single-request receipt, avoid repeating unchanged blockers, and stop once the comparison is delivered or the owner cancels the test. Recrawl and comparison dates/totals remain pending until observed.
+A daily follow-up in the originating chat checks for deployment and a confirmed recrawl before fixing the comparison window. It must preserve the single-request receipt, avoid repeating unchanged blockers, and stop once the comparison is delivered or the owner cancels the test. The recrawl is confirmed and the window is fixed at December 7–January 3. The follow-up waits until that range ends, then checks reporting completeness before exporting and comparing totals. Later releases do not reset the window.
 
 ## Verification and demo receipt
 

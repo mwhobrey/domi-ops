@@ -1,4 +1,8 @@
+import type { Metadata } from "next";
 import { LandingPage } from "@/components/LandingPage";
+import { SITE_URL } from "@/lib/faq";
+
+export const metadata: Metadata = { alternates: { canonical: SITE_URL } };
 
 // This page reads NEXT_PUBLIC_* env vars at render time via resolveMarketingUrls() (inside
 // LandingPage → MarketingShell) — without forcing dynamic rendering, Next has no dynamic API

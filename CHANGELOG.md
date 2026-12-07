@@ -8,6 +8,12 @@ This file starts tracking from 2026-08-30. Earlier history lives in `git log` an
 
 ## [Unreleased]
 
+## [0.14.4] - 2026-12-07
+
+### Fixed
+
+- Added the homepage's self-canonical URL, found missing during the focused homeschool SEO live checks. No migration or configuration change is required.
+
 ## [0.14.3] - 2026-12-06
 
 ### Fixed
