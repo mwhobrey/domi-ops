@@ -16,18 +16,17 @@ Each walkthrough should take about a minute and use only the fictional Rivera ho
 
 ## One private application
 
-Prepare one restricted-response application shared by direct link after the go/no-go gate. No public response sheet, household contents, attachments or free-text health/child fields. Code redemption at `/beta` is a separate admission step after operator approval.
+An unpublished Google Forms draft is saved in the product owner's account. Its editor is restricted to that owner, response summaries are off, and it cannot accept responses until published. Share the responder link only after the go/no-go gate. No public response sheet, household contents, attachments or free-text health/child fields. Code redemption at `/beta` is a separate admission step after operator approval.
 
 | Field | Input |
 | --- | --- |
 | Adult contact email | Email, required; used only for application, beta access and private feedback |
-| Cohort | Caregiver / homeschool organizer / both; operator assigns one cohort for the ten-place tally |
-| Recurring workflow | Fixed choices: recurring medications with occasional adult handoff / homeschool days, hours and records |
+| Workflow/cohort | Fixed choices: recurring medications with occasional adult handoff / homeschool days, hours and records / both; operator assigns one cohort for the ten-place tally |
 | Participation | Required checkbox: can try the relevant workflow for two weeks and provide brief private feedback |
-| Contact permission | Required checkbox: may contact me privately about this application and beta |
-| Optional pilot measurement | Separate opt-in for first-workflow, week-two return and paid-choice measurement, with the storage/access/retention explanation shown before consent |
+| Contact permission | Required affirmative choice: may contact me privately about this application and beta |
+| Optional measurement follow-up | Optional yes/no permission to discuss pilot measurement; obtain separate actual measurement consent after explaining access and retention |
 
-Tell applicants: “Please do not include health details, medication names, children's names, dates of birth or school records. This form is for an adult contact and workflow fit only.” Do not add a general “tell us your situation” box. Establish the private application/feedback retention schedule before collecting responses. The form itself is not yet created or published.
+Tell applicants: “Please do not include health details, medication names, children's names, dates of birth or school records. This form is for an adult contact and workflow fit only.” Do not add a general “tell us your situation” box. Establish the private application/feedback retention schedule before collecting responses. The draft validates the manually entered adult email and does not collect the respondent's Google account email or require Google sign-in. The submit-another-response link is off; confirmation explains that approval is not automatic and contact uses the adult email provided. No responses or invitations have been collected or sent.
 
 ## Personal LinkedIn draft
 
