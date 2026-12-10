@@ -1,0 +1,52 @@
+name: Backup verification
+
+on:
+  pull_request:
+    paths:
+      - scripts/backups/**
+      - deploy/backup/**
+      - deploy/deletion-ledger.sql
+      - .github/workflows/backup-verification.yml
+  push:
+    branches: [main]
+    paths:
+      - scripts/backups/**
+      - deploy/backup/**
+      - deploy/deletion-ledger.sql
+      - .github/workflows/backup-verification.yml
+
+permissions:
+  contents: read
+
+jobs:
+  backup-rehearsal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Source, retention and operator controls
+        run: node --test scripts/backups/backup.test.mjs scripts/backups/operator.test.mjs
+      - name: Encrypted object backup, recovery and aging
+        env:
+          BACKUP_QA_LARGE_BYTES: "133169152"
+        run: node scripts/backups/rehearsal.mjs
+      - name: Restricted managed-style control database provisioning
+        if: ${{ !cancelled() }}
+        run: node scripts/backups/ledger-provision-rehearsal.mjs
+      - name: Metadata-only receipts
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: backup-verification-receipts
+          retention-days: 7
+          include-hidden-files: true
+          path: |
+            .qa/file-backup/*/receipt.json
+            .qa/ledger-provision/*/receipt.json

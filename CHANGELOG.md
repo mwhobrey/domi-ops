@@ -10,6 +10,8 @@ This file starts tracking from 2026-08-30. Earlier history lives in `git log` an
 
 ### Added
 
+- Prepared a bounded encrypted off-host file backup job, quarantine recovery, explicit seven-day repository aging, independent monitor hooks and fresh control-ledger role provisioning. Local Docker rehearsals cover restore integrity, interrupted pruning and restricted credentials; installation leaves scheduling disabled and production provisioning remains pending.
+
 - Independent append-only household deletion ledger, cached API/worker restore checks, offline replay and encrypted file-backup restore verification. Restore protection is opt-in after control infrastructure is provisioned; beta access, recruitment and automatic purging remain disabled.
 
 - Founding beta admission with one-use approved-email codes, a 60-day no-card trial and scheduled cancellation, private-feedback extension to six months total, and explicit owner confirmation for paid continuation or reactivation of the same household. Admission and lifecycle notices default to disabled pending real sandbox receipts.

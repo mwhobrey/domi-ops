@@ -1,5 +1,12 @@
 # Current state
 
+## Off-host backup preparation (not installed)
+
+- `docs/HOSTED_BACKUP_SETUP.md` contains the concrete approval/provisioning plan: separate managed control cluster (from $15/month), private encrypted cross-region Spaces repository, distinct source read-only/destination keys and a free independent heartbeat monitor. Owner reports no existing monitor. No resources, keys or host jobs created; no schedule, guard, beta or recruitment enabled.
+- `deploy/backup` supplies a locked standalone image, private disabled systemd installation and fresh independent ledger login provisioning. The file job uses tmpfs, no swap/core dumps, a 512 MiB limit and a 128 MiB/10,000-object source cap. A 768 MiB host memory headroom check defers rather than competing with the app.
+- Local source/retention/operator tests and owned MinIO/PostgreSQL rehearsals verify encryption, read-back, quarantine recovery, identity/password refusal, absolute seven-day selection/pruning and restricted reader/operator credentials. Production configuration, independent password recovery, alert delivery, aging and combined offline ledger replay remain required. Manual database dump rotation and complete privacy erasure remain open.
+- December 10 final receipt `ed84776f4189c29a` passed nineteen file controls and four cleanups with 133,169,234 synthetic bytes, using production root/security/tmpfs/resource flags; snapshot peak memory was 365,293,568 bytes under the 512 MiB limit. Two S3 connections/8 MiB restic packs avoid the temporary-space exhaustion found with defaults. `77ffc359aaea53aa` passed nine managed-style ledger controls and owned cleanup. Fifteen source/retention/operator tests pass, including disabled fresh installation, interrupted-prune recovery and suppression of automatic backup retries for monitor-only failure. These are local synthetic receipts, not hosted backup coverage.
+
 ## Independent deletion ledger and restore gate (not deployed)
 
 - `docs/DELETION_RESTORE_GUARD.md` describes the independent control cluster, reader/writer roles, support-authorized tombstones, offline replay and rollout boundary. `deploy/deletion-ledger.sql` is separate control-plane setup, never part of an application restore.
