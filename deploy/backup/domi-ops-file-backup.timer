@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily Domi Ops off-host file backup
+
+[Timer]
+OnCalendar=*-*-* 09:15:00 UTC
+RandomizedDelaySec=5min
+Persistent=true
+Unit=domi-ops-file-backup.service
+
+[Install]
+WantedBy=timers.target
