@@ -68,8 +68,8 @@ const household = randomUUID(), control = randomUUID(), owner = randomUUID(), me
 const key = `drive/${household}/synthetic.txt`, controlKey = `drive/${control}/synthetic.txt`;
 try {
   for (const db of names) {
-    psql("domi_ops", `create database ${db}; comment on database ${db} is '${marker}';`);
     createdDbs.push(db);
+    psql("domi_ops", `create database ${db}; comment on database ${db} is '${marker}';`);
     assertOwnedDb(db);
   }
   const schema = docker("Read QA schema only", ["exec", container, "pg_dump", "-U", "domi_ops", "-d", "domi_ops", "--schema-only", "--no-owner", "--no-acl"]);
@@ -97,7 +97,7 @@ try {
     const r = await client.send(new GetObjectCommand({ Bucket: buckets[0], Key: v.Key, VersionId: v.VersionId }));
     savedVersions.push({ key: v.Key, bytes: await r.Body.transformToByteArray() });
   }
-  await writeFile(join(directory, "independent-ledger", "deletions.json"), JSON.stringify({ marker, deletedHouseholdIds: [household], synthetic: true }));
+  await writeFile(join(directory, "independent-ledger", "deletions.json"), JSON.stringify({ marker, deletedHouseholdIds: [household], deletedUserIds: [owner], synthetic: true }));
   assertOwnedDb(names[0]);
   psql(names[0], `delete from households where id='${household}'; delete from users where id='${owner}';`);
   await client.send(new DeleteObjectCommand({ Bucket: buckets[0], Key: key }));
@@ -115,9 +115,14 @@ try {
   receipt.checks.unprotectedRestoreResurrectsShare = psql(names[1], `select count(*) from drive_share_tokens where drive_object_id='${object}'`) === "1";
   // Deliberately test-only manual replay; no production restore integration is claimed.
   const ledger = JSON.parse(await readFile(join(directory, "independent-ledger", "deletions.json"), "utf8"));
-  if (ledger.marker !== marker || ledger.synthetic !== true || JSON.stringify(ledger.deletedHouseholdIds) !== JSON.stringify([household])) throw new Error("Synthetic ledger identity mismatch");
-  assertOwnedDb(names[1]); psql(names[1], `delete from households where id='${household}'; delete from users where id='${owner}';`);
-  await purgePrefix(buckets[1], `drive/${household}/`);
+  if (ledger.marker !== marker || ledger.synthetic !== true || JSON.stringify(ledger.deletedHouseholdIds) !== JSON.stringify([household]) ||
+      JSON.stringify(ledger.deletedUserIds) !== JSON.stringify([owner])) throw new Error("Synthetic ledger identity mismatch");
+  assertOwnedDb(names[1]);
+  for (const id of ledger.deletedHouseholdIds) {
+    psql(names[1], `delete from households where id='${id}';`);
+    await purgePrefix(buckets[1], `drive/${id}/`);
+  }
+  for (const id of ledger.deletedUserIds) psql(names[1], `delete from users where id='${id}';`);
   receipt.checks.manualLedgerReplayRemovesDeletedData = psql(names[1], `select count(*) from households where id='${household}'`) === "0" &&
     psql(names[1], `select count(*) from drive_share_tokens where drive_object_id='${object}'`) === "0" && !(await readable(buckets[1], key)) && !(await versions(buckets[1])).some(v => v.Key === key);
   receipt.checks.controlHouseholdAndFileSurvive = psql(names[1], `select count(*) from households where id='${control}'`) === "1" && await readable(buckets[1], controlKey);
@@ -126,7 +131,13 @@ try {
 } catch (e) { receipt.error = e.message; }
 finally {
   for (const bucket of createdBuckets) try { await purgePrefix(bucket, ""); await client.send(new DeleteBucketCommand({ Bucket: bucket })); receipt.cleanup[bucket] = true; } catch { receipt.cleanup[bucket] = false; }
-  for (const db of createdDbs.reverse()) try { assertOwnedDb(db); psql("domi_ops", `drop database ${db};`); receipt.cleanup[db] = true; } catch { receipt.cleanup[db] = false; }
+  for (const db of createdDbs.reverse()) try {
+    if (psql("domi_ops", `select count(*) from pg_database where datname='${db}'`) !== "0") {
+      assertOwnedDb(db);
+      psql("domi_ops", `drop database ${db};`);
+    }
+    receipt.cleanup[db] = true;
+  } catch { receipt.cleanup[db] = false; }
   client.destroy();
   receipt.finishedAtUtc = new Date().toISOString();
   await writeFile(join(directory, "receipt.json"), JSON.stringify(receipt, null, 2));

@@ -52,11 +52,13 @@ Run `4e41750196e9575c`, finished December 10 at 16:22:23 UTC, established:
 
 - A versioned object delete marker leaves older bytes behind; deleting all fixture versions removes them.
 - Restoring an encrypted pre-deletion database backup and captured synthetic file versions resurrected the deleted household, file and share token.
-- Replaying a separate synthetic deletion ledger removed those restored records and all file versions, while the control household and file survived.
+- After validating a separate synthetic deletion ledger, manually deleting the fixture IDs removed those restored records and all file versions, while the control household and file survived. This initial run did not derive deletion IDs from the saved ledger.
 - Both owned databases and both buckets were removed successfully. Production was untouched.
 
 The private receipt is `.qa/retention-rehearsals/4e41750196e9575c/receipt.json` in the original QA checkout. This is a limited failure demonstration plus a **manual test-only** replay, not a production deletion or restore-suppression implementation. It does not exercise every integration, role, credential, queued job, support copy or backup-aging path. Do not count it as the required whole-household deletion receipt or use it to publish a deletion date. A production-independent ledger and enforced pre-traffic restore replay remain missing.
 
-The final script adds explicit MinIO/gateway ownership and loopback-port checks plus an empty restore-target check. Repeat run `7f829bc2369ade4c` at 16:35:44 UTC reproduced all seven controls and all four cleanup checks, with expected exit 2. The receipt uses the same local directory layout.
+Repeat run `7f829bc2369ade4c` at 16:35:44 UTC added explicit MinIO/gateway ownership and loopback-port checks plus an empty restore-target check; all seven controls and four cleanups succeeded with expected exit 2. Review then corrected the replay to read both household and user deletion IDs from the validated saved ledger. Final run `f49066ab8e128510` at 16:48:11 UTC reproduced all seven controls and four cleanups using those ledger values. Receipts use the same local directory layout.
+
+Database creation intent is registered before creation, so cleanup also reconciles a partially committed creation. A fault injected between `CREATE DATABASE` and its ownership comment (run `5b86bb890c551bb2`) produced expected exit 1 and explicitly reported the unmarked residual as failed cleanup; the script refused to drop it. That exact, empty synthetic residual was manually removed after inspection. Private receipt: `.qa/retention-partial-create-control-2026-12-10.json`. This is failure reporting, not permission to remove an unmarked database.
 
 Diagnostic retention source, checked December 6, 2026: [Sentry event and audit-log retention](https://www.sentry.help/en/articles/13964940-how-long-are-my-organization-s-audit-logs-stored). Account inspection was read-only. Event retention does not establish deletion of organization audit logs or Domi Ops' separate feedback tables.
