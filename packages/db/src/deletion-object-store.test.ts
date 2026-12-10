@@ -32,3 +32,9 @@ it("does not turn a storage authorization failure into an empty-bucket receipt",
   try { await expect(store.assertAbsent(["drive/synthetic/"])).rejects.toThrow("AccessDenied"); }
   finally { store.close(); }
 });
+it("refuses incomplete empty-looking storage pages", async () => {
+  vi.spyOn(S3Client.prototype, "send").mockResolvedValue({ IsTruncated: true } as never);
+  const store = deletionObjectStore(env);
+  try { await expect(store.assertAbsent(["drive/synthetic/"])).rejects.toThrow("inspection incomplete"); }
+  finally { store.close(); }
+});

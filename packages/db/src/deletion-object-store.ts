@@ -15,7 +15,7 @@ export function deletionObjectStore(env: Pick<Env, "S3_ENDPOINT" | "S3_REGION" |
           client.send(new ListObjectVersionsCommand({ ...input(prefix), MaxKeys: 1 })),
           client.send(new ListMultipartUploadsCommand({ ...input(prefix), MaxUploads: 1 })),
         ]);
-        if (objects.Contents?.length || versions.Versions?.length || versions.DeleteMarkers?.length || uploads.Uploads?.length) throw new Error("Restore blocked: deleted household storage present");
+        if (objects.Contents?.length || versions.Versions?.length || versions.DeleteMarkers?.length || uploads.Uploads?.length || objects.IsTruncated || versions.IsTruncated || uploads.IsTruncated) throw new Error("Restore blocked: deleted household storage present or inspection incomplete");
       }
     },
     async removeAllVersions(prefixes) {

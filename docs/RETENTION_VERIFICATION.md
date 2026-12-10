@@ -44,7 +44,7 @@ Use only an owned isolated synthetic fixture, separate source/restore databases 
 5. Restore the pre-deletion backup into the empty isolated target. Keep API, workers and outbound integrations off. Reapply the independent deletion ledger to database rows and files before allowing reads, exports or jobs. Attempt to access the deleted records, bearer links and object versions. Fail the rehearsal if any return.
 6. Demonstrate backup rotation/aging for every retained copy, including manual snapshots and file backups. Save timestamps, identifiers, counts and pass/fail results without personal content or secrets. An encrypted portability archive test is useful but does not prove backup aging or deleted-record suppression.
 
-Do not mark this rehearsal passed until its executable workflow and receipts exist. The current task has no verified whole-household purge/independent deletion-ledger implementation; that remains a concrete launch-policy gap. Keep `RETENTION_RECOVERY_POLICY_ENABLED=false`, publish no 90-day deletion date, and automate no purge while it remains open.
+The initial negative control below predates the independent ledger and runtime guard now implemented in `DELETION_RESTORE_GUARD.md`. Complete whole-household privacy deletion, hosted provisioning and backup aging remain launch-policy gaps. Keep `RETENTION_RECOVERY_POLICY_ENABLED=false`, publish no 90-day deletion date, and automate no purge while they remain open.
 
 ### December 10 isolated negative control: production gate blocked
 
@@ -57,7 +57,7 @@ Run `4e41750196e9575c`, finished December 10 at 16:22:23 UTC, established:
 - After validating a separate synthetic deletion ledger, manually deleting the fixture IDs removed those restored records and all file versions, while the control household and file survived. This initial run did not derive deletion IDs from the saved ledger.
 - Both owned databases and both buckets were removed successfully. Production was untouched.
 
-The private receipt is `.qa/retention-rehearsals/4e41750196e9575c/receipt.json` in the original QA checkout. This is a limited failure demonstration plus a **manual test-only** replay, not a production deletion or restore-suppression implementation. It does not exercise every integration, role, credential, queued job, support copy or backup-aging path. Do not count it as the required whole-household deletion receipt or use it to publish a deletion date. A production-independent ledger and enforced pre-traffic restore replay remain missing.
+The private receipt is `.qa/retention-rehearsals/4e41750196e9575c/receipt.json` in the original QA checkout. This historical run was a limited failure demonstration plus a **manual test-only** replay. It did not exercise every integration, role, credential, queued job, support copy or backup-aging path. Do not count it as a whole-household deletion receipt or use it to publish a deletion date. The newer ledger/runtime guard has its separate evidence and remaining hosted rollout requirements in `DELETION_RESTORE_GUARD.md`.
 
 Repeat run `7f829bc2369ade4c` at 16:35:44 UTC added explicit MinIO/gateway ownership and loopback-port checks plus an empty restore-target check; all seven controls and four cleanups succeeded with expected exit 2. Review then corrected the replay to read both household and user deletion IDs from the validated saved ledger. Final run `f49066ab8e128510` at 16:48:11 UTC reproduced all seven controls and four cleanups using those ledger values. Receipts use the same local directory layout.
 

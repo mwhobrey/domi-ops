@@ -25,6 +25,15 @@ export async function deletedHouseholds(ledger: Database, instanceId: string): P
   return rows.map(row => { deletionPrefixes(row.household_id); return row.household_id; });
 }
 
+export async function assertLedgerReader(ledger: Database): Promise<void> {
+  const [row] = await ledger.execute<{ mutable: boolean }>(sql`select
+    has_table_privilege(current_user,'domi_deletion_ledger.tombstones','INSERT,UPDATE,DELETE,TRUNCATE,TRIGGER')
+    or has_table_privilege(current_user,'domi_deletion_ledger.instances','INSERT,UPDATE,DELETE,TRUNCATE,TRIGGER')
+    or has_schema_privilege(current_user,'domi_deletion_ledger','CREATE')
+    or pg_has_role(current_user,'domi_ledger_writer','MEMBER') as mutable`);
+  if (!row || row.mutable) throw new Error("Runtime deletion ledger credentials must be read only");
+}
+
 /** Call before touching application rows or storage. Case digest refers to restricted support authorization. */
 export async function recordHouseholdDeletion(ledger: Database, instanceId: string, householdId: string, caseDigest: string): Promise<void> {
   deletionPrefixes(householdId);

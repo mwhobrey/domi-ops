@@ -1,6 +1,6 @@
 import type { Env } from "@domi-ops/config";
 import { closeDb, createDb, type Database } from "./client.js";
-import { assertDeletedHouseholdsAbsent, assertIndependentLedger } from "./deletion-ledger.js";
+import { assertDeletedHouseholdsAbsent, assertIndependentLedger, assertLedgerReader } from "./deletion-ledger.js";
 import { deletionObjectStore } from "./deletion-object-store.js";
 
 export function createRestoreGuard(db: Database, env: Env): { assertSafe(): Promise<void>; close(): Promise<void> } {
@@ -11,7 +11,10 @@ export function createRestoreGuard(db: Database, env: Env): { assertSafe(): Prom
   const store = deletionObjectStore(env);
   return {
     async assertSafe() {
-      try { await assertDeletedHouseholdsAbsent(db, ledger, env.DELETION_LEDGER_INSTANCE_ID!, store); }
+      try {
+        await assertLedgerReader(ledger);
+        await assertDeletedHouseholdsAbsent(db, ledger, env.DELETION_LEDGER_INSTANCE_ID!, store);
+      }
       catch { throw new Error("Deletion/restore safety check failed; traffic and jobs blocked"); }
     },
     async close() { store.close(); await closeDb(ledger); },

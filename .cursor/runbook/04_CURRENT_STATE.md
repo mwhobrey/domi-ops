@@ -4,7 +4,7 @@
 
 - `docs/DELETION_RESTORE_GUARD.md` describes the independent control cluster, reader/writer roles, support-authorized tombstones, offline replay and rollout boundary. `deploy/deletion-ledger.sql` is separate control-plane setup, never part of an application restore.
 - Hosted Compose requires the guard on API/worker. Read-only deploy preflight runs before stopping live services. Provision control infrastructure and restricted credentials before a release tag/deploy. Requests/jobs fail closed on unavailable ledger or resurrected household/file data. No expiry purge or beta activation.
-- Synthetic run `3f03428917fec179`: ten controls, five cleanups; encrypted file backup restored from disk with checksums; independent ledger survives application restore, real guard blocks resurrection, replay preserves an unrelated control. Seven integration cases pass. Hosted provisioning, actual file backup coverage/aging and full privacy erasure remain open.
+- Final synthetic run `18687413a0e04039`: thirteen controls, six cleanups; encrypted file backup restored from disk with current-version read-back checksums; independent ledger survives application restore, actual SELECT-only runtime guard blocks resurrection and accepts replay while preserving an unrelated control. Eight integration cases and six storage tests pass. Hosted provisioning, actual file backup coverage/aging and full privacy erasure remain open.
 - Hosted read-only file inspection: zero objects/versions/delete markers/multipart uploads; versioning off; lifecycle/replication denied. No independent file-backup job verified. No production files/settings changed; beta/recruitment stay disabled.
 
 ## Founding beta lifecycle (disabled)

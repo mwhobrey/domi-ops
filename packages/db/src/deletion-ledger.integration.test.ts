@@ -3,9 +3,9 @@ import { readFile } from "node:fs/promises";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { sql } from "drizzle-orm";
-import { closeDb, createDb } from "./client.js";
+import { closeDb, createDb, type Database } from "./client.js";
 import { withHouseholdContext, withSystemContext } from "./tenant-context.js";
-import { assertDeletedHouseholdsAbsent, assertIndependentLedger, deletedHouseholds, recordHouseholdDeletion, replayHouseholdDeletions, type DeletionObjectStore } from "./deletion-ledger.js";
+import { assertDeletedHouseholdsAbsent, assertIndependentLedger, assertLedgerReader, deletedHouseholds, recordHouseholdDeletion, replayHouseholdDeletions, type DeletionObjectStore } from "./deletion-ledger.js";
 
 const targetUrl = process.env.HOSTED_TEST_DATABASE_URL, controlUrl = process.env.HOSTED_LEDGER_ADMIN_DATABASE_URL;
 (targetUrl && controlUrl ? describe : describe.skip)("independent deletion ledger and restore gate", () => {
@@ -61,6 +61,13 @@ const targetUrl = process.env.HOSTED_TEST_DATABASE_URL, controlUrl = process.env
     await expect(replayHouseholdDeletions(target, ledger, instance, { ...store, async removeAllVersions() { throw new Error("Synthetic storage outage"); } })).rejects.toThrow("outage");
     expect(await deletedHouseholds(ledger, instance)).toEqual([deleted]);
     await expect(assertDeletedHouseholdsAbsent(target, ledger, instance, store)).rejects.toThrow();
+  });
+  it("rejects privileged runtime credentials and accepts the SELECT-only capability", async () => {
+    await expect(assertLedgerReader(ledger)).rejects.toThrow("read only");
+    await ledger.transaction(async tx => {
+      await tx.execute(sql`set local role domi_ledger_reader`);
+      await assertLedgerReader(tx as unknown as Database);
+    });
   });
   it("replays only tombstoned households, preserves the control, and is repeatable", async () => {
     await replayHouseholdDeletions(target, ledger, instance, store);
