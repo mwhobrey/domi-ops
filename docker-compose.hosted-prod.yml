@@ -58,6 +58,7 @@ services:
       NODE_ENV: production
       DEPLOYMENT_MODE: shared
       HOSTED_TIER: starter
+      RESTORE_GUARD_REQUIRED: "${RESTORE_GUARD_REQUIRED:-false}"
       DRIVE_QUOTA_ENFORCE: "true"
       REDIS_URL: redis://redis:6379
       # packages/config's env schema requires API_URL for every app, api included, even
@@ -87,6 +88,7 @@ services:
     restart: unless-stopped
     env_file: .env
     environment:
+      RESTORE_GUARD_REQUIRED: "${RESTORE_GUARD_REQUIRED:-false}"
       NODE_ENV: production
       DEPLOYMENT_MODE: shared
       HOSTED_TIER: starter

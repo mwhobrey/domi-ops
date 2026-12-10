@@ -224,6 +224,9 @@ export const envSchema = z
     FOUNDING_BETA_ENABLED: z.string().optional().transform((v) => v === "true" || v === "1"),
     BILLING_LIFECYCLE_NOTICES_ENABLED: z.string().optional().transform((v) => v === "true" || v === "1"),
     RETENTION_RECOVERY_POLICY_ENABLED: z.string().optional().transform((v) => v === "true" || v === "1"),
+    RESTORE_GUARD_REQUIRED: z.string().optional().transform((v) => v === "true" || v === "1"),
+    DELETION_LEDGER_DATABASE_URL: z.preprocess((v) => v === "" ? undefined : v, z.string().url().optional()),
+    DELETION_LEDGER_INSTANCE_ID: z.preprocess((v) => v === "" ? undefined : v, z.string().uuid().optional()),
   })
   .superRefine((data, ctx) => {
     if (data.MCP_WRITES_ENABLED && (!data.MCP_ENABLED || data.DEMO_MODE || !data.ENCRYPTION_KEY || !data.MCP_WRITE_SCOPES?.length)) {

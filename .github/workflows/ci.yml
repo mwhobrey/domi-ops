@@ -176,5 +176,6 @@ jobs:
       - name: Hosted tenant isolation tests
         run: npm run test:hosted
         env:
+          HOSTED_LEDGER_ADMIN_DATABASE_URL: postgresql://domi_ops:domi_ops@localhost:5433/domi_ops
           HOSTED_TEST_DATABASE_URL: postgresql://domi_ops_app:domi_ops_app@localhost:5432/domi_ops
           HOSTED_ARCHIVE_RESTORE_TEST_DATABASE_URL: postgresql://domi_ops_app:domi_ops_app@localhost:5433/domi_ops

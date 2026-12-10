@@ -1,5 +1,12 @@
 # Current state
 
+## Independent deletion ledger and restore gate (not deployed)
+
+- `docs/DELETION_RESTORE_GUARD.md` describes the independent control cluster, reader/writer roles, support-authorized tombstones, offline replay and rollout boundary. `deploy/deletion-ledger.sql` is separate control-plane setup, never part of an application restore.
+- Guard is opt-in after control provisioning; hosted defaults remain off and unrelated releases are not frozen. Enabled deployment runs an uncached preflight before stopping live services. Runtime verifies at startup/every 30 seconds with single-flight; requests/jobs only read cached state. Failed verification or a 90-second stale snapshot blocks access. No expiry purge or beta activation.
+- Final synthetic run `f023de7cf4c91a32`: thirteen controls, six cleanups; encrypted file backup restored from disk with current-version read-back checksums; independent ledger survives application restore, actual SELECT-only runtime guard blocks unsafe verification and accepts the clean cached state after replay. Eight ledger cases, six storage tests and five cache tests pass. Hosted provisioning, off-host backups and full privacy erasure remain open.
+- Hosted read-only file inspection: zero objects/versions/delete markers/multipart uploads; versioning off; lifecycle/replication denied. Owner confirms no off-host backups: file-recovery readiness gate fails until a job and tested independent copy exist. No production files/settings changed; beta/recruitment stay disabled.
+
 ## Founding beta lifecycle (disabled)
 
 - PR #423 contains the gated implementation; no beta changes are deployed, no codes issued, and no invitations sent. `FOUNDING_BETA_ENABLED`, `BILLING_LIFECYCLE_NOTICES_ENABLED` and `RETENTION_RECOVERY_POLICY_ENABLED` default false. Migrations 0111/0112 need admin migration plus app-role re-grant.

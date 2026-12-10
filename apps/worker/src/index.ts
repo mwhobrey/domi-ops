@@ -1,7 +1,7 @@
 import { Worker } from "bullmq";
 import * as Sentry from "@sentry/node";
 import { loadEnv } from "@domi-ops/config";
-import { createDb, withWorkerScanContext, pruneMcpMetadata } from "@domi-ops/db";
+import { createDb, withWorkerScanContext, pruneMcpMetadata, createRestoreGuard } from "@domi-ops/db";
 import { runHouseholdSyncJob } from "./lib/household-sync-job.js";
 import { initSentry } from "./lib/sentry.js";
 import {
@@ -27,12 +27,14 @@ import {
 const env = loadEnv();
 initSentry(env);
 const db = createDb(env.DATABASE_URL);
+const restoreGuard = createRestoreGuard(db, env);
+await restoreGuard.start();
 // Retention continues when MCP is disabled. No content or credentials are logged.
 let pruningMcp = false;
 const pruneMcp = async () => {
   if (pruningMcp) return;
   pruningMcp = true;
-  try { await pruneMcpMetadata(db); }
+  try { restoreGuard.assertSafe(); await pruneMcpMetadata(db); }
   catch { console.error("MCP metadata retention failed"); }
   finally { pruningMcp = false; }
 };
@@ -42,7 +44,7 @@ let billingLifecycleRunning = false;
 const checkBillingLifecycle = async () => {
   if (billingLifecycleRunning) return;
   billingLifecycleRunning = true;
-  try { await runBillingLifecycle(db, env); }
+  try { restoreGuard.assertSafe(); await runBillingLifecycle(db, env); }
   catch { console.error("Billing lifecycle check failed"); }
   finally { billingLifecycleRunning = false; }
 };
@@ -76,6 +78,7 @@ const OWN_CONTEXT_JOBS = new Set<SyncJobName>(["withings.sync.household"]);
 const worker = new Worker<{ name: SyncJobName; payload: SyncJobPayload }>(
   SYNC_QUEUE,
   async (job) => {
+    restoreGuard.assertSafe();
     const { name, payload } = job.data;
 
     if (OWN_CONTEXT_JOBS.has(name)) {
