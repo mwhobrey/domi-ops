@@ -56,6 +56,11 @@ async function execute(mode, args = [], extra = {}, allowFailure = false) {
 try {
   docker("Build candidate backup image", ["build", "-f", "deploy/backup/Dockerfile", "-t", image, root]);
   docker("Build pinned-source storage fixture", ["build", "-f", "deploy/backup/MinioQA.Dockerfile", "-t", "domi-backup-minio-qa:local", root]);
+  // Match production root-owned 0600 secrets without granting the job DAC override
+  // or making fixture passwords readable to other users on a Linux CI runner.
+  docker("Prepare owned fixture permissions", ["run", "--rm", "--network", "none", "--read-only", "--cap-drop", "ALL", "--cap-add", "CHOWN", "--memory=128m",
+    "--mount", `type=bind,src=${directory},dst=/fixture`, "--entrypoint", "node", image, "-e",
+    "const fs=require('node:fs');for(const file of ['password','wrong-password','receipts']){const p='/fixture/'+file;if(fs.lstatSync(p).isSymbolicLink())throw new Error('Unsafe fixture');fs.chownSync(p,0,0);fs.chmodSync(p,file==='receipts'?0o700:0o600);}"]);
   docker("Create fixture network", ["network", "create", "--label", `domi.backup.qa=${run}`, project]); networkCreated = true;
   for (const kind of ["source", "archive"]) {
     const name = `${project}-${kind}`; containers.push(name);
