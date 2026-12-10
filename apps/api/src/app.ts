@@ -92,8 +92,9 @@ export function createApplication(env: Env, options: { stripeFactory?: Parameter
 
   const app = new Hono<{ Variables: AppVariables }>();
   const restoreGuard = createRestoreGuard(baseDb, env);
+  void restoreGuard.start().catch(() => {});
   app.use("*", async (c, next) => {
-    try { await restoreGuard.assertSafe(); }
+    try { restoreGuard.assertSafe(); }
     catch { return c.json({ error: "restore_safety_unavailable" }, 503); }
     return next();
   });

@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vitest";
 import { loadEnv } from "@domi-ops/config";
-const guard = vi.hoisted(() => ({ assertSafe: vi.fn(async () => { throw new Error("Private control endpoint or deleted record detail"); }), close: vi.fn() }));
+const guard = vi.hoisted(() => ({ start: vi.fn(async () => {}), assertSafe: vi.fn(() => { throw new Error("Private control endpoint or deleted record detail"); }), close: vi.fn() }));
 vi.mock("@domi-ops/db", async importOriginal => ({ ...await importOriginal<typeof import("@domi-ops/db")>(), createRestoreGuard: () => guard }));
 import { createApplication } from "./app.js";
 
@@ -13,4 +13,5 @@ it("blocks health, authentication, MCP, public shares and regular API routes bef
     expect(await response.json()).toEqual({ error: "restore_safety_unavailable" });
   }
   expect(guard.assertSafe).toHaveBeenCalledTimes(5);
+  expect(guard.start).toHaveBeenCalledTimes(1);
 });

@@ -9,6 +9,12 @@ import {
 } from "./index.js";
 
 describe("loadEnv", () => {
+  it("allows an unprovisioned disabled restore guard without freezing existing deployments", () => {
+    const env = loadEnv({ NODE_ENV: "test", DATABASE_URL: "postgres://fixture:fixture@127.0.0.1:9/fixture", PUBLIC_APP_URL: "https://app.example.test", API_URL: "http://127.0.0.1:9", RESTORE_GUARD_REQUIRED: "false", DELETION_LEDGER_DATABASE_URL: "", DELETION_LEDGER_INSTANCE_ID: "" });
+    expect(env.RESTORE_GUARD_REQUIRED).toBe(false);
+    expect(env.DELETION_LEDGER_DATABASE_URL).toBeUndefined();
+    expect(env.DELETION_LEDGER_INSTANCE_ID).toBeUndefined();
+  });
   it("keeps every hosted module available without optional Google credentials", () => {
     const template = readFileSync(new URL("../../../.env.hosted-prod.example", import.meta.url), "utf8");
     const modules = template.match(/^MODULES_ENABLED=(.+)$/m)?.[1]?.trim();

@@ -151,13 +151,14 @@ try {
   const storageEnv = { S3_ENDPOINT: `http://127.0.0.1:${state.ports.s3}`, S3_REGION: "us-east-1", S3_FORCE_PATH_STYLE: true, S3_BUCKET: buckets[1], S3_ACCESS_KEY: "qa-storage", S3_SECRET_KEY: state.secrets.S3_PASSWORD };
   restoreStore = deletionObjectStore(storageEnv);
   runtimeGuard = createRestoreGuard(restoreDb, { ...storageEnv, DATABASE_URL: `postgresql://domi_ops:${state.secrets.ADMIN_PASSWORD}@127.0.0.1:${state.ports.db}/${names[1]}`, RESTORE_GUARD_REQUIRED: true, DELETION_LEDGER_INSTANCE_ID: instanceId, DELETION_LEDGER_DATABASE_URL: `postgresql://${readerRole}:${state.secrets.APP_PASSWORD}@127.0.0.1:${state.ports.archive}/${ledgerName}` });
-  try { await runtimeGuard.assertSafe(); receipt.checks.runtimeReaderGuardBlocksResurrection = false; }
+  try { await runtimeGuard.verifyNow(); receipt.checks.runtimeReaderGuardBlocksResurrection = false; }
   catch { receipt.checks.runtimeReaderGuardBlocksResurrection = true; }
   try { await assertDeletedHouseholdsAbsent(restoreDb, ledgerDb, instanceId, restoreStore); receipt.checks.realGuardBlocksRestoredData = false; }
   catch (error) { receipt.checks.realGuardBlocksRestoredData = error.message.includes("deleted household records present"); }
   await replayHouseholdDeletions(restoreDb, ledgerDb, instanceId, restoreStore);
   await assertDeletedHouseholdsAbsent(restoreDb, ledgerDb, instanceId, restoreStore);
-  await runtimeGuard.assertSafe();
+  await runtimeGuard.verifyNow();
+  runtimeGuard.assertSafe();
   receipt.checks.runtimeReaderGuardAllowsCleanRestore = true;
   receipt.checks.realIndependentLedgerReplayPassesGuard = true;
   // The older fixture ledger remains a separate manual control, not the authoritative control database.
