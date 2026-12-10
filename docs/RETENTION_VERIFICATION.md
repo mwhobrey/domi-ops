@@ -2,6 +2,8 @@
 
 ## Status: recovery and deletion-date gate closed
 
+The independent ledger and runtime restore gate are now implemented and synthetically tested; see `DELETION_RESTORE_GUARD.md`. Historical negative-control receipts below predate that implementation. Hosted control-plane provisioning, actual file-backup coverage/aging and complete privacy-deletion checks remain open. Source implementation does not establish production readiness or authorize a purge.
+
 The proposed 90-day recovery window begins when read-only access actually starts: beta/subscription end or the end of payment-failure grace. Stripe retries and later cancellation do not restart it. Date messaging is disabled by default; no purge is scheduled or automated. This proposal is separate from the existing **30 days after verification** deletion-request policy and its narrow legal, security and billing-dispute exceptions.
 
 The existing public policy says DigitalOcean database backups are retained seven days and deleted data must not be reintroduced. On December 7, authenticated inspection of the Domi Ops managed PostgreSQL cluster's restore dialog confirmed seven-day point-in-time recovery, with selectable dates from November 30 through December 7. The dialog was canceled without creating or restoring a cluster. This verifies the available recovery window, not physical erasure of aged backup copies or deleted-record suppression after restore.

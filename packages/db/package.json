@@ -26,6 +26,7 @@
     "studio": "drizzle-kit studio"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1183.0",
     "@domi-ops/config": "*",
     "@domi-ops/crypto": "*",
     "better-auth": "1.7.29",

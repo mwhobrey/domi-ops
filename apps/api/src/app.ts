@@ -4,7 +4,7 @@ import { diagnosticRoute } from "@domi-ops/config/diagnostics";
 import { cors } from "hono/cors";
 import { createBetterAuth } from "@domi-ops/auth";
 import { isHostedDeployment, isModuleEnabled, type Env } from "@domi-ops/config";
-import { createDb, createScopedDb } from "@domi-ops/db";
+import { createDb, createScopedDb, createRestoreGuard } from "@domi-ops/db";
 import { createAuthMiddleware, type AppVariables } from "./middleware/auth.js";
 import { createTenantMiddleware } from "./middleware/tenant.js";
 import { createSubscriptionMiddleware } from "./middleware/subscription.js";
@@ -91,6 +91,12 @@ export function createApplication(env: Env, options: { stripeFactory?: Parameter
   });
 
   const app = new Hono<{ Variables: AppVariables }>();
+  const restoreGuard = createRestoreGuard(baseDb, env);
+  app.use("*", async (c, next) => {
+    try { await restoreGuard.assertSafe(); }
+    catch { return c.json({ error: "restore_safety_unavailable" }, 503); }
+    return next();
+  });
 
   // Bearer-only MCP terminates before browser cookies, tenant transactions and
   // method-based subscription middleware. Disabled deployments retain 404s.

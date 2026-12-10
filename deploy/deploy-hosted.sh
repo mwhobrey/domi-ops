@@ -207,6 +207,16 @@ check_free_disk
 echo "==> docker compose pull"
 "${COMPOSE[@]}" pull
 
+echo "==> checking independent deletion ledger before stopping running services"
+"${COMPOSE[@]}" run --rm -T --no-deps --entrypoint node api --input-type=module -e '
+import { loadEnv } from "@domi-ops/config";
+import { createDb, closeDb, createRestoreGuard } from "@domi-ops/db";
+const env = loadEnv();
+const db = createDb(env.DATABASE_URL);
+const guard = createRestoreGuard(db, { ...env, RESTORE_GUARD_REQUIRED: true });
+try { await guard.assertSafe(); } finally { await guard.close(); await closeDb(db); }
+'
+
 if [[ "$RUN_MIGRATE" -eq 1 ]]; then
   echo "==> pausing API and worker for a coordinated schema upgrade"
   "${COMPOSE[@]}" stop api worker

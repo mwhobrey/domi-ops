@@ -13,6 +13,9 @@ export {
 } from "./tenant-context.js";
 export { createScopedDb, getBaseDb, runWithScopedDb } from "./scoped-db.js";
 export * from "./schema/index.js";
+export * from "./deletion-ledger.js";
+export { createRestoreGuard } from "./restore-guard.js";
+export { deletionObjectStore } from "./deletion-object-store.js";
 export { pruneMcpMetadata } from "./mcp-retention.js";
 export {
   isAsNeededMedScheduleKind,
