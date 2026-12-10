@@ -68,3 +68,5 @@ node scripts/backups/ledger-provision-rehearsal.mjs
 ```
 
 The fixtures use only owned disposable containers/networks, synthetic bytes and local MinIO/PostgreSQL. The near-limit rehearsal exercises 127 MiB plus small objects inside the actual 512 MiB job limit, encrypted remote repository, exact read-back, quarantine recovery, seven-day selection/prune, interrupted-prune retry and wrong identity/password controls. It verifies mechanism, not cloud deployment, alert delivery or elapsed aging. CI uploads only metadata `receipt.json` files for seven days; never upload `.qa` configuration/password files.
+
+MinIO's former Docker Hub image is unavailable to a clean runner. The isolated fixture builds the same upstream release from its fixed Git commit and SHA-256-verified source archive using a temporary Go builder (`deploy/backup/MinioQA.Dockerfile`). Go and this fixture image are not production dependencies. Existing application storage/Compose configuration is untouched.

@@ -19,7 +19,10 @@ const receipt = { run, productionTouched: false, checks: {}, cleanup: {} }, cont
 let networkCreated = false, sourceClient, archiveClient;
 function docker(label, args, allowFailure = false) {
   const result = spawnSync("docker", args, { encoding: "utf8", maxBuffer: 16777216, windowsHide: true });
-  if (!allowFailure && result.status !== 0) throw new Error(`${label} failed (exit ${result.status})`);
+  if (!allowFailure && result.status !== 0) {
+    const diagnostic = result.stderr.replaceAll(sourcePassword, "[redacted]").replaceAll(archivePassword, "[redacted]").slice(-1500);
+    throw new Error(`${label} failed (exit ${result.status}): ${diagnostic}`);
+  }
   return result;
 }
 function inspectOwned(name) {
@@ -51,12 +54,13 @@ async function execute(mode, args = [], extra = {}, allowFailure = false) {
 }
 try {
   docker("Build candidate backup image", ["build", "-f", "deploy/backup/Dockerfile", "-t", image, root]);
+  docker("Build pinned-source storage fixture", ["build", "-f", "deploy/backup/MinioQA.Dockerfile", "-t", "domi-backup-minio-qa:local", root]);
   docker("Create fixture network", ["network", "create", "--label", `domi.backup.qa=${run}`, project]); networkCreated = true;
   for (const kind of ["source", "archive"]) {
     const name = `${project}-${kind}`; containers.push(name);
     docker("Start fixture object store", ["run", "-d", "--name", name, "--label", `domi.backup.qa=${run}`, "--memory=768m", "--network", project, "--network-alias", kind,
-      "-p", "127.0.0.1::9000", "--tmpfs", "/data:rw,size=512m", "--env-file", join(directory, `${kind}.env`), "--health-cmd", "curl -fsS http://localhost:9000/minio/health/ready", "--health-interval=1s", "--health-retries=30",
-      "minio/minio@sha256:14cea493d9a34af32f524e538b8346cf79f3321eff8e708c1e2960462bd8936e", "server", "/data"]);
+      "-p", "127.0.0.1::9000", "--tmpfs", "/data:rw,size=512m", "--env-file", join(directory, `${kind}.env`), "--health-cmd", "wget -q -O /dev/null http://localhost:9000/minio/health/ready", "--health-interval=1s", "--health-retries=30",
+      "domi-backup-minio-qa:local", "server", "/data"]);
     let ready = false;
     for (let attempt = 0; attempt < 60; attempt++) { if (inspectOwned(name).State.Health?.Status === "healthy") { ready = true; break; } await new Promise(resolve => setTimeout(resolve, 500)); }
     if (!ready) throw new Error("Fixture storage not ready");
