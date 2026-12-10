@@ -44,12 +44,13 @@ async function saveEnv(extra = {}) {
 }
 async function execute(mode, args = [], extra = {}, allowFailure = false) {
   const envPath = await saveEnv(extra);
-  const command = ["run", "--rm", "--memory=512m", "--memory-swap=512m", "--ulimit", "core=0", "--cpus=1", "--pids-limit=128", "--network", project,
+  const command = ["run", "--rm", "--read-only", "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--memory=512m", "--memory-swap=512m", "--ulimit", "core=0", "--cpus=1", "--pids-limit=128", "--network", project,
     "--env-file", envPath, "--tmpfs", "/work:rw,nosuid,nodev,noexec,size=384m,mode=0700",
+    "--tmpfs", "/tmp:rw,nosuid,nodev,noexec,size=64m,mode=0700",
     "--mount", `type=bind,src=${directory},dst=/fixture,readonly`, "--mount", `type=bind,src=${join(directory, "receipts")},dst=/receipts`];
   if (mode === "restic") command.push("--entrypoint", "restic");
   if (mode === "node") command.push("--entrypoint", "node");
-  command.push(image, ...args);
+  command.push(image, ...(mode === "restic" ? ["--no-cache", "--pack-size", "8", "-o", "s3.connections=2"] : []), ...args);
   return docker(`Fixture ${mode}`, command, allowFailure);
 }
 try {
@@ -91,6 +92,8 @@ try {
   receipt.checks.retentionRequiresSeparateApproval = JSON.parse((await execute("retention-scheduled", ["retention-scheduled", "--apply"])).stdout).scheduledRetentionEnabled === false;
   receipt.checks.encryptedSnapshotAndReadback = backup.ok && backup.objects === objects.length;
   receipt.payloadBytes = backup.bytes;
+  receipt.peakMemoryBytes = backup.peakMemoryBytes;
+  receipt.checks.productionContainerMemoryLimitVerified = Number.isSafeInteger(backup.peakMemoryBytes) && backup.peakMemoryBytes > 0 && backup.peakMemoryBytes <= 512 * 1024 * 1024;
   receipt.snapshotId = backup.snapshotId;
   const wrongIdentity = await execute("verify", ["verify", backup.snapshotId], { BACKUP_REPOSITORY_ID: "f".repeat(64) }, true);
   receipt.checks.wrongRepositoryRefused = wrongIdentity.status !== 0;

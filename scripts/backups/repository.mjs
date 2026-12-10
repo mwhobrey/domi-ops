@@ -18,8 +18,12 @@ export function repositoryConfig(env, source) {
 }
 export async function restic(args, env) {
   const childEnv = Object.fromEntries(["PATH", "HOME", "TMPDIR", "RESTIC_REPOSITORY", "RESTIC_PASSWORD_FILE", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN", "AWS_DEFAULT_REGION"].filter(key => env[key]).map(key => [key, env[key]]));
-  try { return (await execute("restic", ["--no-cache", ...args], { env: childEnv, maxBuffer: 16777216, timeout: 1200000, windowsHide: true })).stdout; }
-  catch { fail("RESTIC_COMMAND_FAILED"); }
+  try { return (await execute("restic", ["--no-cache", "--pack-size", "8", "-o", "s3.connections=2", ...args], { env: childEnv, maxBuffer: 16777216, timeout: 1200000, windowsHide: true })).stdout; }
+  catch (error) {
+    const command = ["cat", "backup", "check", "snapshots", "restore", "forget", "prune"].includes(args[0]) ? args[0].toUpperCase() : "COMMAND";
+    const reason = /no space left on device/i.test(error.stderr ?? "") ? "TEMP_SPACE" : /read-only file system/i.test(error.stderr ?? "") ? "READ_ONLY" : error.signal === "SIGKILL" || error.code === 137 ? "KILLED" : "FAILED";
+    fail(`RESTIC_${command}_${reason}`);
+  }
 }
 export async function assertRepository(env, config) {
   if (JSON.parse(await restic(["cat", "config"], env)).id !== config.id) fail("REPOSITORY_IDENTITY_MISMATCH");

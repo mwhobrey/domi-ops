@@ -37,7 +37,11 @@ if [[ ! "$backup_available_kib" =~ ^[0-9]+$ ]] || (( backup_available_kib < 7864
 fi
 if run_backup snapshot --apply && run_backup retention-scheduled --apply; then
   run_backup signal success || monitor_failed=1
-  [[ "$monitor_failed" == 0 ]] || { echo 'Backup completed but independent monitoring failed' >&2; exit 1; }
+  if [[ "$monitor_failed" != 0 ]]; then
+    run_backup signal failure || true
+    echo 'Backup completed but independent monitoring failed; automatic backup retry suppressed' >&2
+    exit 78
+  fi
 else
   run_backup signal failure || true
   echo 'Backup or retention verification failed; inspect metadata-only job output' >&2

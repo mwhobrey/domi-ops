@@ -69,7 +69,7 @@ test("successful job verifies the backup and retention before reporting success"
   assert.deepEqual(run("bash /scripts/run-job.sh; cat /record/actions"), ["signal-start", "snapshot", "retention", "signal-success"]);
 });
 test("monitor failure cannot suppress the backup or masquerade as a healthy job", () => {
-  assert.deepEqual(run("set +e; bash /scripts/run-job.sh; result=$?; set -e; test $result -ne 0; cat /record/actions", { TEST_MONITOR_FAIL: "true" }), ["signal-start", "snapshot", "retention", "signal-success"]);
+  assert.deepEqual(run("set +e; bash /scripts/run-job.sh; result=$?; set -e; test $result -eq 78; grep -q '^RestartPreventExitStatus=78$' /scripts/domi-ops-file-backup.service; cat /record/actions", { TEST_MONITOR_FAIL: "true" }), ["signal-start", "snapshot", "retention", "signal-success", "signal-failure"]);
 });
 test("backup failure reports failure and never invokes retention", () => {
   assert.deepEqual(run("set +e; bash /scripts/run-job.sh; result=$?; set -e; test $result -ne 0; cat /record/actions", { TEST_SNAPSHOT_FAIL: "true" }), ["signal-start", "snapshot", "signal-failure"]);

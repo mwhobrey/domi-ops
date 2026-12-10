@@ -36,6 +36,10 @@ After explicit infrastructure/server-write approval, run `bash deploy/backup/ins
 
 The prepared job runs daily at 09:15 UTC with up to five minutes of jitter. It uses a pinned local image, read-only root, dropped capabilities, no swap/core dumps, 512 MiB memory, one CPU, a 384 MiB private tmpfs staging area and a 64 MiB temporary area. Receipts contain IDs/counts/checksums, not object keys or file bodies. Root/Docker administrators can read mounted credentials; restrict administrative access.
 
+A monitor-only failure signals failure, exits 78 and is excluded from automatic service restart, so an already verified backup is not repeatedly recopied/pruned just because monitoring is unavailable. Backup failures and low-memory deferrals retain the bounded restart policy. The snapshot receipt records peak cgroup memory; the fixture uses the same root/capability/security/tmpfs/resource flags as the production job.
+
+Restic uses two S3 connections and 8 MiB target packs to bound temporary pack usage inside the 64 MiB tmpfs. A strict near-limit rehearsal caught temporary-space exhaustion with restic's defaults; increasing host memory/disk staging is not required by this preparation.
+
 The inspected host has 2 GiB RAM, about 914 MiB available and cgroup v2. A run defers and reports failure below 768 MiB available. The first rollout caps current source content at 128 MiB and 10,000 objects. Exceeding that cap fails visibly; review capacity before raising it. Plaintext is streamed into tmpfs only; the container must prove tmpfs, swap disabled and zero core limits. Container removal discards staging. No plaintext host staging or cache is used.
 
 Before enabling a timer, obtain all of these actual cloud receipts:

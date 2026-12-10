@@ -48,6 +48,8 @@ try {
     if (!flags.includes("--apply")) fail("EXPLICIT_BACKUP_APPLY_REQUIRED");
     client = sourceClient(env, source); stage = await collect(client, source, workRoot, repository.instanceId);
     result = await createSnapshot(env, repository, source, stage, workRoot);
+    result.peakMemoryBytes = Number((await readFile("/sys/fs/cgroup/memory.peak", "utf8")).trim());
+    if (!Number.isSafeInteger(result.peakMemoryBytes) || result.peakMemoryBytes < 1) fail("PEAK_MEMORY_UNVERIFIED");
     await writeReceipt(receipts, "latest.json", result);
   } else if (mode === "verify" || mode === "recover") {
     if (mode === "recover" && (!flags.includes("--offline") || !flags.includes("--apply"))) fail("OFFLINE_RESTORE_APPLY_REQUIRED");
