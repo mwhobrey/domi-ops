@@ -2,7 +2,7 @@
 
 ## Release boundary
 
-The implementation is prepared behind disabled flags in PR #423. Merging source is separate from deploying or enabling the beta; this is not a launch receipt. No tester codes have been issued, no beta has been enabled, and no invitations have been sent.
+The implementation was merged in PR #423 behind disabled flags, after the v0.14.4 SEO deployment. Merging source is separate from deploying or enabling the beta; this is not a launch receipt. No tester codes have been issued, no beta has been enabled, and no invitations have been sent.
 
 The bundle remains $12/month or $120/year. Public Checkout requires a card, starts a 14-day trial for fresh signups, and offers no promotion-code entry. Reactivation has no second trial. Migrations 0111 and 0112 add beta admissions, explicit paid-choice intents, access dates and owner-notice receipts. Apply with the admin connection, then re-grant the restricted app role using the normal deployment pipeline.
 
@@ -54,3 +54,11 @@ Notice receipts are durable per household, subscription, owner, kind and access-
 | Retention | Existing archive boundary reviewed; new billing tables excluded | See `RETENTION_VERIFICATION.md`; no deletion-date promise or purge enablement |
 
 The saved Stripe test API key returned HTTP 401. The owner directed Dashboard use now and API access later. The authenticated Dashboard verifies configuration, but it does not replace the application's real no-card-signup-to-expiry and explicit paid-conversion receipts. Keep recruitment closed until both receipts exist.
+
+### December 10 Stripe Dashboard provider control
+
+An isolated test-clock subscription was created directly in the authenticated Stripe **test** Dashboard, without a card, at $12/month with a 60-day trial. Both trial end and explicit scheduled cancellation were February 8, 2027 at 10:23 AM GMT-6. A synthetic Visa 4242 test card was attached afterward. Advancing the clock to February 9 showed the subscription canceled on February 8, no future invoices, exactly the initial $0 paid invoice, and **no payments**, with the card still attached. Screenshots were inspected in the browser. No live transaction or Domi Ops household was created.
+
+Private review identifiers: clock `clock_1UlA8eEsoyCSTSlLOGacTjvL`, customer `cus_VmjcMC1rpFxq6q`, subscription `sub_1UlAC0EsoyCSTSlLDBpTNMrY`, initial invoice `in_1UlAC0EsoyCSTSlLWnc8fW22`. These are sandbox objects, not credentials.
+
+This verifies the provider's scheduled-cancellation defense with a later card attachment. It does **not** verify Domi Ops Checkout, beta-code admission, webhook provisioning, permission preservation or explicit paid conversion. The application-to-Stripe authentication blocker remains. Standard monthly/annual Checkout, no-card expiry through the app, feedback extension, same-household conversion before/after expiry and real failed-renewal/retry receipts remain mandatory. All three flags above and recruitment stay disabled.
