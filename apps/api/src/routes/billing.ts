@@ -502,6 +502,8 @@ export function billingRoutes(db: Database, env: Env, stripeFactory = makeStripe
       assertStarterPrice(await stripe.prices.retrieve(lockedPrice!), intent.plan === "annual" ? "annual" : "monthly");
       const session = await stripe.checkout.sessions.create({
         mode: "subscription",
+        managed_payments: { enabled: false },
+        allowed_payment_method_types: ["card"],
         customer: customer.id,
         line_items: [{ price: lockedPrice, quantity: 1 }],
         subscription_data: {

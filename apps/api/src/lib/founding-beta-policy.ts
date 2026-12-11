@@ -52,7 +52,7 @@ export async function scheduleBetaEnd(stripe: Stripe, subscription: Stripe.Subsc
   const end = Math.floor(endsAt.getTime() / 1000);
   if (subscription.trial_end === end && subscription.cancel_at === end && !subscription.cancel_at_period_end && (!feedbackCompletedAt || (!subscription.metadata?.domiKeepIntentId && subscription.metadata.domiBetaFeedbackCompletedAt === feedbackCompletedAt.toISOString()))) return subscription;
   const updated = await stripe.subscriptions.update(subscription.id, {
-    trial_end: end, cancel_at: end, cancel_at_period_end: false, proration_behavior: "none",
+    trial_end: end, cancel_at: end, proration_behavior: "none",
     trial_settings: { end_behavior: { missing_payment_method: "cancel" } },
     ...(feedbackCompletedAt ? { metadata: { domiKeepIntentId: "", domiBetaFeedbackCompletedAt: feedbackCompletedAt.toISOString() } } : {}),
   }, { idempotencyKey: `domi-beta-end:${admissionId}:${end}${feedbackCompletedAt ? ":feedback" : ""}` });

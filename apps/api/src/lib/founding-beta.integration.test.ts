@@ -48,12 +48,13 @@ const testUrl = process.env.HOSTED_TEST_DATABASE_URL;
       retrieve: async (id: string) => subscriptions.get(id)!,
       cancel: async (id: string) => { const sub = subscriptions.get(id)!; sub.status = "canceled"; return sub; },
       update: async (id: string, params: Stripe.SubscriptionUpdateParams) => {
+        if (params.cancel_at !== undefined && params.cancel_at_period_end !== undefined) throw new Error("Stripe cancellation parameters are mutually exclusive");
         updates.push(params);
         const sub = subscriptions.get(id)!;
         if (typeof params.trial_end === "number") sub.trial_end = params.trial_end;
         if (typeof params.cancel_at_period_end === "boolean") sub.cancel_at_period_end = params.cancel_at_period_end;
         if (params.cancel_at === "") sub.cancel_at = null;
-        else if (typeof params.cancel_at === "number") sub.cancel_at = params.cancel_at;
+        else if (typeof params.cancel_at === "number") { sub.cancel_at = params.cancel_at; sub.cancel_at_period_end = false; }
         if (params.metadata) sub.metadata = { ...sub.metadata, ...params.metadata } as Stripe.Metadata;
         if (params.items?.[0]?.price) sub.items.data[0].price.id = params.items[0].price;
         return sub;
@@ -117,6 +118,7 @@ const testUrl = process.env.HOSTED_TEST_DATABASE_URL;
     expect(sessions.size).toBe(before + 1);
     const params = parameters.at(-1)!;
     expect(params.payment_method_collection).toBe("if_required");
+    expect(params.managed_payments).toEqual({ enabled: false });
     expect(params.allow_promotion_codes).toBe(false);
     expect(params.subscription_data?.trial_period_days).toBe(60);
     expect(params.subscription_data?.trial_settings?.end_behavior.missing_payment_method).toBe("cancel");
@@ -147,6 +149,7 @@ const testUrl = process.env.HOSTED_TEST_DATABASE_URL;
     await confirmKeepHousehold(db, env, stripe, { ...a, quoteId: quote.id });
     const params = parameters.at(-1)!;
     expect(params.mode).toBe("setup"); expect(params.subscription_data).toBeUndefined();
+    expect(params.managed_payments).toEqual({ enabled: false });
     const session = [...sessions.values()].find((s) => s.metadata?.domiKeepIntentId === quote.id)!;
     session.status = "complete"; session.setup_intent = "seti_synthetic";
     const before = a.sub.trial_end;
@@ -197,6 +200,7 @@ const testUrl = process.env.HOSTED_TEST_DATABASE_URL;
     expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
     const params = parameters.at(-1)!;
     expect(params.mode).toBe("subscription"); expect(params.customer).toBe(a.sub.customer);
+    expect(params.managed_payments).toEqual({ enabled: false });
     expect(params.subscription_data?.trial_period_days).toBeUndefined(); expect(params.subscription_data?.trial_end).toBeUndefined();
     const session = [...sessions.values()].find((s) => s.metadata?.domiKeepIntentId === params.metadata?.domiKeepIntentId)!;
     session.payment_status = "paid";
