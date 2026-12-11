@@ -8,6 +8,10 @@ This file starts tracking from 2026-08-30. Earlier history lives in `git log` an
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-11
+
+Requires migrations 0111 and 0112 and restricted application-role re-grant. Hosted beta admission, recruitment, lifecycle notices and recovery messaging remain disabled. File-backup and independent deletion-ledger preparation is hosted-only and opt-in; no control database, backup job or purge is activated. No new configuration is required for self-hosted installations.
+
 ### Added
 
 - Prepared a bounded encrypted off-host file backup job, quarantine recovery, explicit seven-day repository aging, independent monitor hooks and fresh control-ledger role provisioning. Local Docker rehearsals cover restore integrity, interrupted pruning and restricted credentials; installation leaves scheduling disabled and production provisioning remains pending.
