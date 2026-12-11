@@ -218,7 +218,7 @@ maybeDescribe("hosted billing integrity", () => {
     expect(results.map((r) => r.status)).toEqual([303, 303]);
     expect(new Set(calls.checkoutKeys).size).toBe(1);
     expect(calls.checkoutCreates).toBe(1);
-    expect(checkoutParameters.at(-1)).toMatchObject({ managed_payments: { enabled: false }, payment_method_collection: "always", allow_promotion_codes: false, line_items: [{ price: "price_monthly", quantity: 1 }], subscription_data: { trial_period_days: 14 } });
+    expect(checkoutParameters.at(-1)).toMatchObject({ managed_payments: { enabled: false }, allowed_payment_method_types: ["card"], payment_method_collection: "always", allow_promotion_codes: false, line_items: [{ price: "price_monthly", quantity: 1 }], subscription_data: { trial_period_days: 14 } });
     const again = await app.request("/api/billing/checkout", { method: "POST", headers: { cookie }, body: "plan=annual" });
     expect(again.status).toBe(303);
     expect(calls.checkoutCreates).toBe(1);
@@ -226,7 +226,7 @@ maybeDescribe("hosted billing integrity", () => {
   it("keeps a fresh annual signup card-required with the same public trial and no discount entry", async () => {
     const result = await app.request("/api/billing/checkout", { method: "POST", headers: { cookie: `domi_checkout=${randomUUID()}`, "content-type": "application/x-www-form-urlencoded" }, body: "plan=annual" });
     expect(result.status).toBe(303);
-    expect(checkoutParameters.at(-1)).toMatchObject({ managed_payments: { enabled: false }, payment_method_collection: "always", allow_promotion_codes: false, line_items: [{ price: "price_annual", quantity: 1 }], subscription_data: { trial_period_days: 14 } });
+    expect(checkoutParameters.at(-1)).toMatchObject({ managed_payments: { enabled: false }, allowed_payment_method_types: ["card"], payment_method_collection: "always", allow_promotion_codes: false, line_items: [{ price: "price_annual", quantity: 1 }], subscription_data: { trial_period_days: 14 } });
   });
   it("restarts a canceled owner's existing household without repeating a trial or trusting stale state", async () => {
     const [row] = await withSystemContext(db, (tx) => tx.select().from(householdSubscriptions).where(eq(householdSubscriptions.householdId, owner.householdId)));
