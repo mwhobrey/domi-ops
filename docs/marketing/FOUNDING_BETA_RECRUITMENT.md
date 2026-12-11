@@ -2,7 +2,7 @@
 
 ## Go/no-go
 
-Do not send invitations or publish these drafts until `../FOUNDING_BETA.md` has the real sandbox receipts for **no-card signup → no-charge expiry**, including a later attached card, and **explicit paid conversion into the same household**. Synthetic tests and Dashboard settings do not satisfy this gate. Keep the deletion/policy gate separate: do not promise a deletion date until the verified deletion and backup/restore rehearsal passes.
+Recruitment remains closed by owner instruction. The real sandbox billing receipts in [FOUNDING_BETA.md](../FOUNDING_BETA.md) now pass **no-card signup → no-charge expiry**, including a later attached card, and **explicit paid conversion into the same household**. v0.15.0 is deployed with beta admission and lifecycle/recovery notices disabled. These receipts do not authorize invitations or publication. Hosted backup/control concerns #430/#431 are deferred, separately from this release; do not promise a deletion date or enable purge.
 
 Recruit five adult family caregivers who handle recurring medications and sometimes hand off to another adult, and five adult homeschool organizers who track days, hours and records. Ask for two weeks of real use and short private feedback. Do not request a public review. Start with personal LinkedIn, then reuse on X/Bluesky. Ask for introductions. Obtain the relevant group's admin permission before any community post. No post, message or invitation has been sent.
 
@@ -10,9 +10,11 @@ Recruit five adult family caregivers who handle recurring medications and someti
 
 Each walkthrough should take about a minute and use only the fictional Rivera household. The public demo is read-only; it demonstrates existing records and controls, not a completed write. Actual workflow completion is measured later in the tester's own beta household. Never put real medication names, health readings, children's names or school records in demo recordings.
 
-**Caregiver handoff:** open the sample [Health demo](https://demo.domi-ops.com/health) as Parent. Show a recurring medication group, its due/taken status and attribution/history, then the sharing controls for another adult. Explain how one adult can see whether the other already handled the group. Use the existing sample labels; do not offer dosing advice. End by showing that viewing a record and editing it are separate permissions. Recording/export still pending browser verification of this exact sequence.
+**Caregiver preview:** open the sample [Health demo](https://demo.domi-ops.com/health) as Parent. The completed 60-second captioned walkthrough shows Maria's recurring doses, existing taken/skipped/missed history, and the separate event/medication/dose/report sharing controls. The current sample has no medication groups or configured adult sharing, so the export does not claim group completion, logger attribution or a completed handoff. James's displayed access is None. No dose, permission or household data was changed. Use the existing fictional labels; do not offer dosing advice.
 
-**Homeschool days and hours:** open the [Records demo](https://demo.domi-ops.com/school/records) as Parent. Show Lucas's 19 days / 26.5 hours, switch to Sofia's 18 / 46.5, point out that several hours entries on one date count as one day, choose the school-year range and open the transcript. Counts are the December 6 verified sample; nightly seed dates move. State that families choose their own requirements and grading scale. Recording/export still pending; the live Records navigation and populated data are verified.
+**Homeschool days and hours:** the completed 60-second captioned walkthrough opens [Records](https://demo.domi-ops.com/school/records) as Parent, shows Lucas's 19 days / 26.5 hours, switches to Sofia's 18 / 46.5, shows multiple hours entries on one date, and opens her populated transcript for July 1, 2026 through June 30, 2027. Counts were reverified on December 11; nightly seed dates move. Families choose their own requirements and grading scale. No attendance or settings were changed.
+
+Both private MP4 exports use actual v0.15.0 browser screenshots, 1920×1080 H.264, exactly 60 seconds each, with burned-in captions and a persistent fictional-data/read-only label. They are guided still-image walkthroughs, not continuous screen recordings. Original JPEGs, subtitle files, videos and `demo-receipt.json` are in the owner's local `domi-ops-beta` review artifact folder, not deployed or uploaded. Video hashes: caregiver `2e5ec9dae074dbed18cfcad19dce3c4cb2e275688bcbd1163c1ef34cdcd60f63`; homeschool `e506c673cb468f3bc17f0b609e427d9a4f8ad8f8094a69ebf7f206e2fb2ccbe8`. Inspect exported frames before sharing; do not substitute real household data.
 
 ## One private application
 
@@ -26,11 +28,13 @@ An unpublished Google Forms draft is saved in the product owner's account. Its e
 | Contact permission | Required affirmative choice: may contact me privately about this application and beta |
 | Optional measurement follow-up | Optional yes/no permission to discuss pilot measurement; obtain separate actual measurement consent after explaining access and retention |
 
-Tell applicants: “Please do not include health details, medication names, children's names, dates of birth or school records. This form is for an adult contact and workflow fit only.” Do not add a general “tell us your situation” box. Establish the private application/feedback retention schedule before collecting responses. The draft validates the manually entered adult email and does not collect the respondent's Google account email or require Google sign-in. The submit-another-response link is off; confirmation explains that approval is not automatic and contact uses the adult email provided. No responses or invitations have been collected or sent.
+Tell applicants: “Please do not include health details, medication names, children's names, dates of birth or school records. This form is for an adult contact and workflow fit only.” Do not add a general “tell us your situation” box. The draft validates the manually entered adult email and does not collect the respondent's Google account email or require Google sign-in. The submit-another-response link and public results summary are off; confirmation explains that approval is not automatic and contact uses the adult email provided. December 11 browser inspection verified one editor (owner), Restricted editor access, unpublished status and zero responses. No responses or invitations have been collected or sent.
+
+Draft internal handling schedule for approval before collection: review declined/withdrawn applications for manual removal within 30 days of the decision; review selected testers' contact and identifiable feedback for removal within 90 days after their cohort ends. Keep only consented, content-free measurement and feedback-completion markers needed for the pilot, and separate any records required for billing or verified deletion requests. These are proposed operator review targets, not a published promise of complete erasure, a household recovery cutoff or an automated purge. Document actual removal and downstream copies when collection begins. Adult contact is used only for the application, beta access and private feedback; withdrawal/removal requests go to the existing product support contact. The separate verified deletion-request process remains unchanged.
 
 ## Personal LinkedIn draft
 
-I'm opening a small founding beta for Domi Ops, the household tool my family uses for homeschooling and everyday coordination.
+I'm putting together a small founding beta for Domi Ops, the household tool I'm building for homeschooling and everyday coordination.
 
 I'm looking for five family caregivers who manage recurring medications and sometimes hand off to another adult, and five homeschool organizers who track days, hours and records.
 
@@ -40,11 +44,9 @@ There are two short demos with fictional household data and one private applicat
 
 Insert verified demo/application links only after the gates pass.
 
-## X / Bluesky draft
+## Outreach copy
 
-Looking for 5 family caregivers (recurring meds + adult handoff) and 5 homeschool organizers (days/hours/records) to try Domi Ops for 2 weeks and give private feedback. No public review. Sample-data demos + private application: [verified link]. Please keep health/child details private.
-
-Use a follow-up with the no-card beta terms and normal paid prices if the platform length limit requires it. Do not imply a public discount or automatic paid enrollment.
+[Finished outreach drafts](FOUNDING_BETA_OUTREACH_DRAFTS.md) include LinkedIn, a three-post X/Bluesky thread, an introduction request, a group-admin permission request and private-feedback wording. Link placeholders stay in place until the owner opens recruitment and approves the destinations. No copy has been posted or sent.
 
 ## Private feedback and measurement
 
