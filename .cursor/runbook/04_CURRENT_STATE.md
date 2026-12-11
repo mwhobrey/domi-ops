@@ -1,5 +1,12 @@
 # Current state
 
+## v0.15.0 deployed December 11 (recruitment closed)
+
+- Release PR #434 merged green; immutable `v0.15.0` at `6b0951df73e5a6b848efa4734cde763fca14bae2`. Tag workflow `48893292500` published all images and deployed hosted successfully. API/worker/app/demo/marketing images and revision labels verified, API healthy, worker scans running.
+- Nine edge admission blocks, in-flight drain and read-only reconciliation of all three saved Stripe sessions passed before deployment. No unresolved creates or replacement subscriptions. Migrations 0111/0112 and restricted app-role re-grant passed (113 migrations total, RLS preserved). Seven households, ten members and 58 sessions preserved at postflight. Standard Checkout reopened after restoring the exact original edge configuration.
+- Beta admission, lifecycle notices, recovery messaging, restore guard and recruitment remain off. No purge, control cluster or backup timer enabled; hosted concerns #430/#431 stay deferred by owner. The deployment snapshot is not independent backup/restore verification.
+- Desktop/mobile browser smoke and public metadata/sitemap checks pass. Private one-minute fictional-data demos are exported, the original application is unpublished/owner-editor-only with zero responses, and outreach copy is finished as drafts. No invitation/code/post sent. See `docs/releases/0.15.0-hosted-verification.md` and `docs/marketing/FOUNDING_BETA_RECRUITMENT.md`; this verified release supersedes older not-deployed statements below.
+
 ## Real sandbox billing verification (launch remains disabled)
 
 - December 11: owner-approved Stripe CLI OAuth restored sandbox API access. The owned loopback-only fixture uses a CLI-backed SDK HTTP transport, actual app routes, a restricted PostgreSQL role and real signed webhooks restricted to synthetic customers. Production and the existing QA stack are untouched.
