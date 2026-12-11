@@ -50,6 +50,7 @@ export async function createBetaCheckout(db: Database, env: Env, stripe: Stripe,
   await withSystemContext(base, (tx) => tx.update(billingCheckoutIntents).set({ stripeCustomerId: customer.id }).where(eq(billingCheckoutIntents.id, intent.id)));
   const session = await stripe.checkout.sessions.create({
     mode: "subscription", customer: customer.id,
+    managed_payments: { enabled: false },
     line_items: [{ price: price.id, quantity: 1 }],
     ...betaCheckoutParameters(admission.id, intent.id),
     ...(input.ownerUserId ? { client_reference_id: input.ownerUserId } : {}),

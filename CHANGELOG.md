@@ -19,6 +19,9 @@ This file starts tracking from 2026-08-30. Earlier history lives in `git log` an
 
 ### Fixed
 
+- Checkout explicitly retains standard Stripe billing when an account defaults to Managed Payments, including beta admission and household continuation/reactivation.
+- Beta deadline updates and paid continuation no longer send mutually exclusive Stripe cancellation parameters, allowing real webhook provisioning and card setup to complete.
+
 - Payment retries and later cancellation preserve the original 72-hour grace/read-only cutoff. Household archives exclude beta admission, paid-choice and notice records.
 
 ## [0.14.4] - 2026-12-07

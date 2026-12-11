@@ -84,6 +84,7 @@ export async function confirmKeepHousehold(db: Database, env: Env, stripe: Strip
   assertStarterPrice(await stripe.prices.retrieve(quote.priceId), quote.plan as StarterPlan);
   const shared: Stripe.Checkout.SessionCreateParams = {
     mode: quote.mode as "setup" | "subscription", customer: subscription.stripeCustomerId!,
+    managed_payments: { enabled: false },
     client_reference_id: input.ownerUserId, allowed_payment_method_types: ["card"],
     metadata: { domiKeepIntentId: quote.id },
     success_url: new URL("/settings?keep=processing", env.PUBLIC_APP_URL).toString(),
@@ -125,7 +126,7 @@ export async function completeKeepSetup(db: Database, stripe: Stripe, session: S
   if (setup.status !== "succeeded" || setupCustomer !== customerId || !paymentMethod) throw new BetaAdmissionError("keep_payment_method_missing", 409);
   await stripe.customers.update(customerId!, { invoice_settings: { default_payment_method: paymentMethod } }, { idempotencyKey: `domi-keep-customer:${keep.id}` });
   const updated = await stripe.subscriptions.update(current.id, {
-    cancel_at: "", cancel_at_period_end: false, trial_end: current.trial_end!,
+    cancel_at: "", trial_end: current.trial_end!,
     default_payment_method: paymentMethod, items: [{ id: current.items.data[0].id, price: keep.priceId }],
     proration_behavior: "none", metadata: { ...current.metadata, domiKeepIntentId: keep.id },
   }, { idempotencyKey: `domi-keep-subscription:${keep.id}` });

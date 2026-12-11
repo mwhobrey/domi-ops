@@ -1,5 +1,13 @@
 # Current state
 
+## Real sandbox billing verification (launch remains disabled)
+
+- December 11: owner-approved Stripe CLI OAuth restored sandbox API access. The owned loopback-only fixture uses a CLI-backed SDK HTTP transport, actual app routes, a restricted PostgreSQL role and real signed webhooks restricted to synthetic customers. Production and the existing QA stack are untouched.
+- Real Checkout exposed two provider errors missed by mocks: default Managed Payments required product tax codes, and Stripe rejects `cancel_at` together with `cancel_at_period_end`, even false. Checkout now explicitly selects standard Stripe billing; deadline/continuation updates send only `cancel_at`. No account-wide Stripe setting changed.
+- Monthly and annual card-required signups completed real Checkout, $0 initial invoices, 14-day trials, native webhook provisioning, setup and owner login. Fresh no-card beta admission also provisions correctly; invalid/expired/used/wrong-email codes fail and pending retries reuse their session.
+- Test-clock beta expiry passes with and without a later-attached card: zero payments, writes blocked, authorized reads/report previews/file downloads available and restricted-member private-file access denied. Feedback moves both deadlines to six months total. Explicit annual continuation retains the original trial/charge date; after-expiry reactivation has no new trial. History, real file bytes, members and permissions survive both conversions, with the same household/customer and one active subscription.
+- Initial pre-fix events were deliberately replayed with the local fixture signing secret; a separate fresh beta proves native delivery. Clock fixtures seed a pending intent/customer. Provider dates are simulated, not elapsed wall time. Renewal failure/grace/notice/job recovery and privacy gates remain open. Production beta/recruitment/notices/recovery/purge remain disabled; #430/#431 stay deferred.
+
 ## Billing acceptance follow-up (beta and recruitment disabled)
 
 - December 10-11: main `adb08f3` passed 40 fresh restricted-role synthetic application checks with no skips (37 billing/beta/access/worker plus three owner notices); both owned PostgreSQL fixtures cleaned up. No production setting changed.
