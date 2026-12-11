@@ -1,5 +1,12 @@
 # Current state
 
+## Billing acceptance follow-up (beta and recruitment disabled)
+
+- December 10-11: main `adb08f3` passed 40 fresh restricted-role synthetic application checks with no skips (37 billing/beta/access/worker plus three owner notices); both owned PostgreSQL fixtures cleaned up. No production setting changed.
+- Stripe test Dashboard provider controls passed paid reactivation without a second trial and failed-renewal/automatic-retry recovery. The same $12 renewal invoice showed five failed activities, then paid after the good test card was restored; the same subscription returned to active. These are provider-only receipts, not application Checkout/webhook or household-preservation acceptance. See `docs/FOUNDING_BETA.md`.
+- Application Stripe API authentication remains deferred. Standard monthly/annual Checkout, beta admission/no-charge expiry, feedback extension, explicit same-household conversion before/after expiry and actual webhook-driven notices/access/jobs remain gates. Keep beta/recruitment/notices/recovery policy/purge disabled. Do not repeat the key request or substitute Dashboard controls for these receipts.
+- Hosted backup/recovery/monitoring (#430) and independent deletion-record design/restore safeguards (#431) are `hosted-only` and `deferred`, outside self-hosted release scope/blockers. No resources, credentials or host jobs are authorized by those issues.
+
 ## Off-host backup preparation (not installed)
 
 - `docs/HOSTED_BACKUP_SETUP.md` contains the concrete approval/provisioning plan: separate managed control cluster (from $15/month), private encrypted cross-region Spaces repository, distinct source read-only/destination keys and a free independent heartbeat monitor. Owner reports no existing monitor. No resources, keys or host jobs created; no schedule, guard, beta or recruitment enabled.
