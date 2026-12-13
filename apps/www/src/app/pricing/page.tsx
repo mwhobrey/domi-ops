@@ -101,7 +101,7 @@ export default function PricingPage() {
             </p>
             {!pricing.hostedCheckoutEnabled && (
               <p className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-4 py-3 text-sm text-[var(--color-text-muted)]">
-                Cloud access is currently limited. Contact support@domi-ops.com to ask about joining.
+                Cloud access is currently limited. Contact support@mikewhob.com to ask about joining.
               </p>
             )}
           </div>
@@ -160,7 +160,7 @@ export default function PricingPage() {
 
           <p className="mt-8 text-center text-sm text-[var(--color-text-muted)]">
             Cloud trials require a card and renew automatically. Cancel renewal in household Settings.
-            The shared demo needs no card. For help, <a href="mailto:support@domi-ops.com" className="underline">contact support</a>.
+            The shared demo needs no card. For help, <a href="mailto:support@mikewhob.com" className="underline">contact support</a>.
           </p>
         </div>
       </section>

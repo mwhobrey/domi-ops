@@ -70,7 +70,7 @@ export function MarketingShell({
               <AnchorButton href={urls.appLogin} variant="secondary" size="sm">Log in</AnchorButton>
               {urls.demo && <AnchorButton href={urls.demo} variant="ghost" size="sm">Try the demo</AnchorButton>}
               {urls.ossRepoPublic && <AnchorButton href={urls.setupDocs} variant="ghost" size="sm">Self-host guide</AnchorButton>}
-              <a href="mailto:support@domi-ops.com" className="inline-flex min-h-11 items-center justify-center text-sm underline">Contact support</a>
+              <a href="mailto:support@mikewhob.com" className="inline-flex min-h-11 items-center justify-center text-sm underline">Contact support</a>
             </nav>
           </details>
         </div>
@@ -105,7 +105,7 @@ export function MarketingShell({
             <Link href="/terms" className="min-h-11 inline-flex items-center hover:text-[var(--color-text)]">
               Terms
             </Link>
-            <a href="mailto:support@domi-ops.com" className="min-h-11 inline-flex items-center hover:text-[var(--color-text)]">Support</a>
+            <a href="mailto:support@mikewhob.com" className="min-h-11 inline-flex items-center hover:text-[var(--color-text)]">Support</a>
             {urls.ossRepoPublic ? (
               <>
                 <a
@@ -126,7 +126,7 @@ export function MarketingShell({
                 </a>
               </>
             ) : (
-              <a href="mailto:support@domi-ops.com" className="min-h-11 inline-flex items-center">Ask about self-hosting</a>
+              <a href="mailto:support@mikewhob.com" className="min-h-11 inline-flex items-center">Ask about self-hosting</a>
             )}
           </div>
         </div>

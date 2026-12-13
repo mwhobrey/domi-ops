@@ -11,8 +11,7 @@ Please **don't open a public issue** for a security vulnerability. Instead:
 
 - Preferred: use GitHub's [private vulnerability reporting](https://github.com/mwhobrey/domi-ops/security/advisories/new)
   (Security tab → "Report a vulnerability") — enabled on this repo.
-- Otherwise: send a private message to [@mwhobrey](https://github.com/mwhobrey) on GitHub with
-  details and, if possible, a reproduction.
+- Otherwise, email [security@mikewhob.com](mailto:security@mikewhob.com) with the details.
 
 Include what you'd expect in any report: affected version/commit, impact, and reproduction steps.
 There's no bug bounty — this is a solo-maintained project — but reports are read and acted on.

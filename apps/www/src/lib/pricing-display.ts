@@ -57,7 +57,7 @@ export function getPricingDisplay(): {
                 { plan: "annual", label: "Start trial — then $120/year" },
               ],
             }
-          : { kind: "link", label: "Ask about Cloud access", href: "mailto:support@domi-ops.com", external: true },
+          : { kind: "link", label: "Ask about Cloud access", href: "mailto:support@mikewhob.com", external: true },
       },
       {
         id: "self-host",
@@ -69,7 +69,7 @@ export function getPricingDisplay(): {
         isolation: "You manage setup, updates and backups",
         cta: ossRepoPublic()
           ? { kind: "link", label: "Self-host guide", href: "https://github.com/mwhobrey/domi-ops/blob/main/docs/SETUP.md", external: true }
-          : { kind: "link", label: "Ask about self-hosting", href: "mailto:support@domi-ops.com", external: true },
+          : { kind: "link", label: "Ask about self-hosting", href: "mailto:support@mikewhob.com", external: true },
       },
     ],
   };

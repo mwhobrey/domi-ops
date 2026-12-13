@@ -191,10 +191,10 @@ export function SubscriptionPlanCard({
             {pastDueSince ? <p className="text-sm">Your 72-hour grace deadline is {new Date(new Date(pastDueSince).getTime() + 72 * 3600000).toLocaleString("en-US", { timeZone, dateStyle: "long", timeStyle: "short" })} ({timeZone}). Writes, reminders, and background jobs stop at that deadline. Authorized reads and exports remain available. A successful payment retry restores this same household.</p> : null}
             {!native && (
               <a
-                href="mailto:support@domi-ops.com"
+                href="mailto:billing@mikewhob.com"
                 className="inline-block text-sm font-medium text-[var(--color-accent)] underline-offset-2 hover:underline"
               >
-                Contact support
+                Contact billing
               </a>
             )}
             {native && (
@@ -219,10 +219,10 @@ export function SubscriptionPlanCard({
             </p>
             {!native && (
               <a
-                href="mailto:support@domi-ops.com"
+                href="mailto:billing@mikewhob.com"
                 className="inline-block text-sm font-medium text-[var(--color-accent)] underline-offset-2 hover:underline"
               >
-                Need help restarting? Contact support
+                Need help restarting? Contact billing
               </a>
             )}
           </div>

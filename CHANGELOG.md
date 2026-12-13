@@ -8,6 +8,12 @@ This file starts tracking from 2026-08-30. Earlier history lives in `git log` an
 
 ## [Unreleased]
 
+## [0.15.1] - 2026-12-13
+
+### Changed
+
+- Identified MikeWhob Labs LLC as the Domi Ops Cloud operator and updated the privacy, terms, support, billing and vulnerability reporting contacts.
+
 ## [0.15.0] - 2026-12-11
 
 Requires migrations 0111 and 0112 and restricted application-role re-grant. Hosted beta admission, recruitment, lifecycle notices and recovery messaging remain disabled. File-backup and independent deletion-ledger preparation is hosted-only and opt-in; no control database, backup job or purge is activated. No new configuration is required for self-hosted installations.

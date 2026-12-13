@@ -1,16 +1,15 @@
-// WHO-512: set this to the day the revised assistant and Health wording is published, not before.
-export const LEGAL_LAST_UPDATED = "November 27, 2026";
-export const LEGAL_CONTACT_EMAIL = "privacy@domi-ops.com";
+export const LEGAL_LAST_UPDATED = "December 13, 2026";
+export const PRIVACY_CONTACT_EMAIL = "privacy@mikewhob.com";
+export const LEGAL_CONTACT_EMAIL = "legal@mikewhob.com";
 
 const bodyClass =
   "mt-8 space-y-6 text-sm leading-relaxed text-[var(--color-text-muted)] [&_h2]:text-base [&_h2]:font-semibold [&_h2]:text-[var(--color-text)] [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5 [&_a]:text-[var(--color-accent)] [&_a]:underline [&_code]:text-xs";
 
-function Disclaimer() {
+function CloudOperator() {
   return (
     <p className="mt-4 text-sm text-[var(--color-text-muted)]">
-      The operator is a sole proprietor doing business as{" "}
-      <strong className="text-[var(--color-text)]">Domi Ops</strong> (no limited liability
-      company).
+      Domi Ops Cloud is operated by{" "}
+      <strong className="text-[var(--color-text)]">MikeWhob Labs LLC</strong>.
     </p>
   );
 }
@@ -20,7 +19,7 @@ export function LegalArticleHeader({ title }: { title: string }) {
     <>
       <h1 className="text-2xl font-semibold">{title}</h1>
       <p className="mt-2 text-sm text-[var(--color-text-muted)]">Last updated: {LEGAL_LAST_UPDATED}</p>
-      <Disclaimer />
+      <CloudOperator />
     </>
   );
 }
@@ -33,7 +32,7 @@ export function PrivacyPolicyContent({ termsHref }: { termsHref: string }) {
         <p>
           <strong className="text-[var(--color-text)]">Domi Ops Cloud</strong> (
           <code>domi-ops.com</code>, <code>app.domi-ops.com</code>, <code>demo.domi-ops.com</code>
-          ): the sole proprietor doing business as Domi Ops is the data controller for accounts and
+          ): MikeWhob Labs LLC is the data controller for accounts and
           household data stored on hosted infrastructure.
         </p>
         <p>
@@ -474,7 +473,7 @@ export function PrivacyPolicyContent({ termsHref }: { termsHref: string }) {
         <h2>Retention and deletion</h2>
         <p>
           <strong className="text-[var(--color-text)]">Cloud:</strong> email{" "}
-          <a href={`mailto:${LEGAL_CONTACT_EMAIL}`}>{LEGAL_CONTACT_EMAIL}</a> to update profile
+          <a href={`mailto:${PRIVACY_CONTACT_EMAIL}`}>{PRIVACY_CONTACT_EMAIL}</a> to update profile
           data, revoke Google connections, or request account and household deletion. You may
           request deletion of your Cloud account and associated household data by emailing that
           address; we will delete or anonymize hosted records within{" "}
@@ -519,7 +518,7 @@ export function PrivacyPolicyContent({ termsHref }: { termsHref: string }) {
         <h2>Contact</h2>
         <p>
           Cloud privacy questions:{" "}
-          <a href={`mailto:${LEGAL_CONTACT_EMAIL}`}>{LEGAL_CONTACT_EMAIL}</a>. For a self-hosted
+          <a href={`mailto:${PRIVACY_CONTACT_EMAIL}`}>{PRIVACY_CONTACT_EMAIL}</a>. For a self-hosted
           instance, contact the person who administers that server.
         </p>
       </section>
@@ -623,7 +622,8 @@ export function TermsOfServiceContent({ privacyHref }: { privacyHref: string }) 
         <h2>Termination</h2>
         <p>
           You may stop using Cloud by canceling the subscription (when billing is live) and
-          requesting deletion via {LEGAL_CONTACT_EMAIL}. We may terminate hosted accounts for
+          requesting deletion via{" "}
+          <a href={`mailto:${PRIVACY_CONTACT_EMAIL}`}>{PRIVACY_CONTACT_EMAIL}</a>. We may terminate hosted accounts for
           breach of these terms. Self-host operators may stop running the software at any time.
         </p>
       </section>
@@ -631,7 +631,7 @@ export function TermsOfServiceContent({ privacyHref }: { privacyHref: string }) 
       <section>
         <h2>Liability</h2>
         <p>
-          To the maximum extent permitted by law, Domi Ops and the operator are not liable for
+          To the maximum extent permitted by law, MikeWhob Labs LLC is not liable for
           indirect, incidental, or consequential damages, or for lost data, grades, or health
           records. Total liability for Cloud in any twelve months is limited to the fees you paid
           for that period (or $0 if you are on a trial or self-host).
