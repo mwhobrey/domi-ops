@@ -1,5 +1,9 @@
 # Release cut: v0.15.0
 
+## v0.15.1 operator and contact update
+
+This patch updates the hosted operator identity and contact links. There are no new migrations or configuration requirements. After the tagged rollout, verify Terms, Privacy and contact links on the public site and hosted app. Founding beta admission and recruitment remain disabled.
+
 Prepared December 11, 2026. Ships tested billing lifecycle features with beta admission, recruitment, lifecycle notices and recovery messaging disabled. Hosted backup/recovery infrastructure remains deferred in #430 and #431, outside self-hosted release gates.
 
 ## Scope

@@ -13,6 +13,7 @@ export { ThemeAwareScreenshot } from "./ThemeAwareScreenshot";
 export {
   LEGAL_CONTACT_EMAIL,
   LEGAL_LAST_UPDATED,
+  PRIVACY_CONTACT_EMAIL,
   LegalArticleHeader,
   PrivacyPolicyContent,
   TermsOfServiceContent,

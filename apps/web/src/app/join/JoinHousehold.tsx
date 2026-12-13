@@ -95,6 +95,6 @@ export function JoinHousehold({ token, googleEnabled, oauthError }: { token?: st
         }}>Continue with Google</Button>}
       </>}
     </>}
-    <p className="text-sm"><a href="mailto:support@domi-ops.com" className="underline">Need help?</a> · <Link href="/privacy" className="underline">Privacy</Link></p>
+    <p className="text-sm"><a href="mailto:support@mikewhob.com" className="underline">Need help?</a> · <Link href="/privacy" className="underline">Privacy</Link></p>
   </main>;
 }
