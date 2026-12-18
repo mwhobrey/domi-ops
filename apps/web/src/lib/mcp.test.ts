@@ -1,12 +1,23 @@
 import { describe, expect, it } from "vitest";
 import { actionSummary, calendarsChanged, capabilityDetails, capabilityLabels, choicesFromView, connectionError, defaultCapabilities, toggleCapability, unapprovedCount, type MedGroupView } from "./mcp";
-import { assistantConsentPath, assistantLoginRedirect } from "./mcp";
+import { assistantConsentPath, assistantConsentQuery, assistantLoginRedirect } from "./mcp";
 
 const signed = "sig=example&ba_param=state&ba_param=client_id&state=one&client_id=approved";
 describe("assistant browser login continuation", () => {
   it("preserves signed fields and excludes unsigned navigation", () => {
     const path = assistantConsentPath(new URLSearchParams(signed + "&next=https%3A%2F%2Fforeign.test&error=ignored"));
     expect(path).toBe("/ai/consent?" + signed);
+  });
+  it("keeps signed fields from page search params and drops unsigned extras", () => {
+    expect(assistantConsentQuery({
+      sig: "example",
+      ba_param: ["state", "client_id"],
+      state: "one",
+      client_id: "approved",
+      next: "https://foreign.test",
+      error: "ignored",
+    })).toBe(signed);
+    expect(assistantConsentQuery({ sig: ["example", "two"], ba_param: "state", state: "one" })).toBeNull();
   });
   it("does not treat ordinary login, duplicated signatures or oversized queries as consent", () => {
     expect(assistantConsentPath(new URLSearchParams("next=/profile"))).toBeNull();

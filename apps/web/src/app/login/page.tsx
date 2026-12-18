@@ -5,7 +5,7 @@ import { isPublicSignupAllowed } from "../../lib/allow-public-signup";
 import { loginErrorCode } from "../../lib/login-error";
 import { LoginForm } from "./LoginForm";
 import { DemoRolePicker } from "./DemoRolePicker";
-import { assistantConsentPath } from "../../lib/mcp";
+import { assistantConsentQuery } from "../../lib/mcp";
 
 export default async function LoginPage({
   searchParams,
@@ -13,9 +13,8 @@ export default async function LoginPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const params = await searchParams;
-  const query = new URLSearchParams();
-  for (const [key, value] of Object.entries(params)) for (const part of (Array.isArray(value) ? value : value === undefined ? [] : [value])) query.append(key, part);
-  const assistantConsent = assistantConsentPath(query);
+  const consentQuery = assistantConsentQuery(params);
+  const assistantConsent = consentQuery ? `/ai/consent?${consentQuery}` : null;
   const isDemoMode = process.env.DEMO_MODE === "true";
   const errorCode = loginErrorCode(params.error);
   const nextPath = assistantConsent ?? (typeof params.next === "string" && /^\/(?![\/\\])/.test(params.next) && !/[\x00-\x1f\\]/.test(params.next) ? params.next : "/dashboard");
@@ -206,6 +205,13 @@ export default async function LoginPage({
             className="underline underline-offset-2 hover:text-[var(--color-text)]"
           >
             Terms
+          </Link>
+          {" · "}
+          <Link
+            href={consentQuery ? `/ethics?${consentQuery}` : "/ethics"}
+            className="underline underline-offset-2 hover:text-[var(--color-text)]"
+          >
+            Ethics
           </Link>
         </p>
       </div>

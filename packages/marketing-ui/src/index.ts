@@ -11,6 +11,7 @@ export {
 } from "./marketing-screenshots";
 export { ThemeAwareScreenshot } from "./ThemeAwareScreenshot";
 export {
+  EthicsStatement,
   LEGAL_CONTACT_EMAIL,
   LEGAL_LAST_UPDATED,
   PRIVACY_CONTACT_EMAIL,

@@ -89,12 +89,26 @@ export type ConsentPreview = {
 };
 
 /** Preserve the provider-signed fields; unsigned login navigation must not enter consent. */
-export function assistantConsentPath(params: URLSearchParams): string | null {
+export function assistantConsentQuery(input: URLSearchParams | Record<string, string | string[] | undefined>): string | null {
+  const params = input instanceof URLSearchParams ? input : new URLSearchParams();
+  if (!(input instanceof URLSearchParams)) {
+    for (const [key, value] of Object.entries(input)) {
+      for (const part of Array.isArray(value) ? value : value === undefined ? [] : [value]) {
+        params.append(key, part);
+      }
+    }
+  }
   if (params.getAll("sig").length !== 1 || !params.getAll("ba_param").length) return null;
   const names = new Set([...params.getAll("ba_param"), "sig", "ba_param"]);
   const signed = new URLSearchParams();
   for (const [key, value] of params) if (names.has(key)) signed.append(key, value);
-  return signed.toString().length <= 12000 ? "/ai/consent?" + signed : null;
+  const query = signed.toString();
+  return query.length <= 12000 ? query : null;
+}
+
+export function assistantConsentPath(params: URLSearchParams): string | null {
+  const query = assistantConsentQuery(params);
+  return query ? "/ai/consent?" + query : null;
 }
 
 export function assistantLoginRedirect(data: unknown, origin: string): string {

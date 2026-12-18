@@ -34,3 +34,10 @@ export const TERMS_METADATA = pageMetadata({
     "The terms for using Domi Ops Cloud and self-host: accounts, acceptable use, payments and trial, and the service level.",
   path: "/terms",
 });
+
+export const ETHICS_METADATA = pageMetadata({
+  title: "Ethics | Domi Ops",
+  description:
+    "How Domi Ops approaches household privacy, AI access and voluntary participation in research.",
+  path: "/ethics",
+});
