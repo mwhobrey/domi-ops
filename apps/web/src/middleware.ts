@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { devCanonicalHostRedirect } from "./lib/canonical-dev-host";
 
-const PUBLIC_PATHS = ["/", "/login", "/join", "/setup", "/privacy", "/terms"];
+const PUBLIC_PATHS = ["/", "/login", "/join", "/setup", "/privacy", "/terms", "/ethics"];
 
 const MODULE_ROUTE_PREFIXES: { prefix: string; module: string }[] = [
   { prefix: "/school", module: "school" },
@@ -89,6 +89,7 @@ export const config = {
     "/setup",
     "/privacy",
     "/terms",
+    "/ethics",
     "/dashboard",
     "/dashboard/:path*",
     "/calendar",

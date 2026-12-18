@@ -207,6 +207,13 @@ export default async function LoginPage({
           >
             Terms
           </Link>
+          {" · "}
+          <Link
+            href="/ethics"
+            className="underline underline-offset-2 hover:text-[var(--color-text)]"
+          >
+            Ethics
+          </Link>
         </p>
       </div>
     </main>

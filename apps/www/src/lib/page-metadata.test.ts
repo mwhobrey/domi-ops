@@ -1,14 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { OG_IMAGES } from "./og";
-import { ABOUT_METADATA, PRIVACY_METADATA, TERMS_METADATA } from "./page-metadata";
+import { ABOUT_METADATA, ETHICS_METADATA, PRIVACY_METADATA, TERMS_METADATA } from "./page-metadata";
 
 const pages = [
   { metadata: ABOUT_METADATA, title: "Our story | Domi Ops", path: "/about" },
   { metadata: PRIVACY_METADATA, title: "Privacy Policy | Domi Ops", path: "/privacy" },
   { metadata: TERMS_METADATA, title: "Terms of Service | Domi Ops", path: "/terms" },
+  { metadata: ETHICS_METADATA, title: "Ethics | Domi Ops", path: "/ethics" },
 ];
 
-describe("about, privacy and terms metadata", () => {
+describe("about, privacy, terms and ethics metadata", () => {
   it.each(pages)("$path sets its own title, canonical and share tags", ({ metadata, title, path }) => {
     const og = metadata.openGraph as { title: string; url: string; description: string; images: { url: string }[] };
     const twitter = metadata.twitter as { title: string; description: string; card: string };

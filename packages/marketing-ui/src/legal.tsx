@@ -24,6 +24,85 @@ export function LegalArticleHeader({ title }: { title: string }) {
   );
 }
 
+export function EthicsStatement() {
+  return (
+    <>
+      <h1 className="text-2xl font-semibold">Ethics</h1>
+      <p className="mt-2 text-sm text-[var(--color-text-muted)]">
+        Last updated: <time dateTime="2026-12-18">December 18, 2026</time>
+      </p>
+      <CloudOperator />
+      <EthicsContent />
+    </>
+  );
+}
+
+function EthicsContent() {
+  return (
+    <div className={bodyClass}>
+      <p>
+        Domi Ops helps households manage everyday tasks and keep records. This statement explains
+        how we approach sensitive information, AI assistance and requests to take part in research.
+      </p>
+
+      <section>
+        <h2>How we protect household information</h2>
+        <p>
+          Household records can include information about children, schooling, medication and
+          daily routines. Access in the app depends on each person&apos;s role and record permissions.
+          MikeWhob Labs staff with the required infrastructure permissions access hosted records
+          as needed to run Domi Ops or respond to a support request. The Privacy Policy also
+          permits access to hosted health records to meet a legal obligation.
+          On a self-hosted instance, the operator controls access, backups and retention.
+        </p>
+        <p>
+          MikeWhob Labs does not sell household data or use it for advertising or to train AI models.
+        </p>
+      </section>
+
+      <section>
+        <h2>You control AI access</h2>
+        <p>
+          Connecting an AI assistant is optional. Adults choose which capabilities to grant to each
+          connection, and household and record permissions still apply. An assistant can act within
+          its granted permissions, so review what you share and check the resulting records.
+          Disconnecting stops future access. The assistant provider&apos;s settings and policies govern
+          how it retains and uses information it has already received, including for model training.
+        </p>
+        <p>
+          Use Health features to organize records and routines. Rely on qualified care providers
+          for diagnosis, treatment and medication decisions.
+        </p>
+      </section>
+
+      <section>
+        <h2>Research participation is voluntary</h2>
+        <p>
+          Using Domi Ops, opting in to product metrics or sending feedback does not enroll anyone
+          in a study. If we invite people to take part in research, we will explain what we are
+          studying, what information we would collect, who would receive it, how long it would be
+          kept and what could be withdrawn. Participation requires a separate, informed choice.
+          Declining or withdrawing will not affect ordinary access to Domi Ops.
+        </p>
+        <p>
+          We use fictional household records for public demos and reviewer examples.
+        </p>
+      </section>
+
+      <section>
+        <h2>Questions and concerns</h2>
+        <p>
+          For research inquiries or ethical concerns, email{" "}
+          <a href="mailto:support@mikewhob.com">support@mikewhob.com</a>. For privacy requests about
+          Domi Ops Cloud, email <a href={`mailto:${PRIVACY_CONTACT_EMAIL}`}>{PRIVACY_CONTACT_EMAIL}</a>.
+          For details about data handling and use of the service, see the{" "}
+          <a href="/privacy">Privacy Policy</a> and <a href="/terms">Terms of Service</a>.
+        </p>
+      </section>
+    </div>
+  );
+}
+
 export function PrivacyPolicyContent({ termsHref }: { termsHref: string }) {
   return (
     <div className={bodyClass}>

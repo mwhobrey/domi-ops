@@ -8,6 +8,10 @@ This file starts tracking from 2026-08-30. Earlier history lives in `git log` an
 
 ## [Unreleased]
 
+### Added
+
+- Added a public Ethics page covering household privacy, AI access and voluntary research participation.
+
 ## [0.15.1] - 2026-12-13
 
 ### Changed

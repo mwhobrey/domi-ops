@@ -105,6 +105,9 @@ export function MarketingShell({
             <Link href="/terms" className="min-h-11 inline-flex items-center hover:text-[var(--color-text)]">
               Terms
             </Link>
+            <Link href="/ethics" className="min-h-11 inline-flex items-center hover:text-[var(--color-text)]">
+              Ethics
+            </Link>
             <a href="mailto:support@mikewhob.com" className="min-h-11 inline-flex items-center hover:text-[var(--color-text)]">Support</a>
             {urls.ossRepoPublic ? (
               <>
