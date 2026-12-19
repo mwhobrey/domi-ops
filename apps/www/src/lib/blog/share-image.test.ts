@@ -54,4 +54,25 @@ describe("renderPostShareImage", () => {
     expect(png.readUInt32BE(16)).toBe(1200);
     expect(png.readUInt32BE(20)).toBe(630);
   }, 30_000);
+
+  it("404s the January homeschool card before America/Chicago midnight on January 7, 2027", () => {
+    for (const now of [
+      new Date("2026-12-19T16:00:00.000Z"),
+      new Date("2027-01-07T00:00:00.000Z"),
+      new Date("2027-01-07T05:59:59.000Z"),
+    ]) {
+      const res = renderPostShareImage("mid-year-homeschool-records-check-in", now);
+      expect(res.status).toBe(404);
+      expect(res.headers.get("cache-control")).toBe("private, no-cache, no-store");
+    }
+  });
+
+  it("renders the January homeschool card from its Chicago midnight", async () => {
+    const res = renderPostShareImage("mid-year-homeschool-records-check-in", new Date("2027-01-07T06:00:00.000Z"));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe("image/png");
+    const png = Buffer.from(await res.arrayBuffer());
+    expect(png.readUInt32BE(16)).toBe(1200);
+    expect(png.readUInt32BE(20)).toBe(630);
+  }, 30_000);
 });

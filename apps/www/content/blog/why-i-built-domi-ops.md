@@ -40,7 +40,7 @@ Or you can use Domi Ops Cloud: $12 a month or $120 a year for one household, wit
 
 Everything in Domi Ops comes from daily use. When a workflow is slow or clunky, I fix it. When something's missing, I build it.
 
-This is the first post on the Domi Ops blog. The next planned post here is for National Caregivers Day, Friday, February 19, 2027.
+This is the first post on the Domi Ops blog. More posts will follow here.
 
 If you want to try it, start with the demo, or see [pricing](https://domi-ops.com/pricing). Thanks for reading.
 
