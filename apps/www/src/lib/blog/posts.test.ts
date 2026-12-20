@@ -123,4 +123,19 @@ describe("published post helpers", () => {
     expect(live?.body).toContain("By Mike Whobrey");
     expect(live?.body).not.toMatch(/^# /);
   });
+
+  it("reads the real 2027 household setup draft as unpublished before December 30, 2026", () => {
+    const slug = "2027-household-setup";
+    const now = new Date("2026-12-20T16:00:00.000Z");
+    expect(getPublishedPost(slug, now)).toBeNull();
+    expect(listPublishedPosts(now).some((post) => post.slug === slug)).toBe(false);
+    // 2026-12-30 is CST (UTC-6). UTC midnight is still December 29 in Chicago.
+    expect(getPublishedPost(slug, new Date("2026-12-30T00:00:00.000Z"))).toBeNull();
+    expect(getPublishedPost(slug, new Date("2026-12-30T05:59:59.000Z"))).toBeNull();
+    const live = getPublishedPost(slug, new Date("2026-12-30T00:00:00.000-06:00"));
+    expect(live?.title).toBe("A 2027 Household Setup: Calendar, Chores, and Health in One Place");
+    expect(live?.author).toBe("Mike Whobrey");
+    expect(live?.date).toBe("2026-12-30");
+    expect(live?.body).not.toMatch(/^# /);
+  });
 });

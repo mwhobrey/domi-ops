@@ -140,4 +140,16 @@ describe("buildRssFeed", () => {
     const after = feedAt("2027-03-23T05:00:00.000Z");
     expect(after).toContain("<link>https://domi-ops.com/blog/poison-prevention-household-routine</link>");
   });
+
+  it("keeps the real 2027 household setup post out of a feed until America/Chicago midnight on December 30, 2026", () => {
+    const feedAt = (iso: string) =>
+      buildRssFeed({ siteUrl: "https://domi-ops.com", posts: listPublishedPosts(new Date(iso)) });
+
+    expect(feedAt("2026-12-20T16:00:00.000Z")).not.toContain("2027-household-setup");
+    expect(feedAt("2026-12-30T00:00:00.000Z")).not.toContain("2027-household-setup");
+    expect(feedAt("2026-12-30T05:59:59.999Z")).not.toContain("2027-household-setup");
+
+    const after = feedAt("2026-12-30T06:00:00.000Z");
+    expect(after).toContain("<link>https://domi-ops.com/blog/2027-household-setup</link>");
+  });
 });
