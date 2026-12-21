@@ -14,7 +14,7 @@ import {
   healthMedications,
   households,
 } from "@domi-ops/db";
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import {
   listHealthMedReminderRecipients,
   type HealthMedReminderRecipient,
@@ -337,13 +337,17 @@ async function deliverOneMedReminder(
     });
   }
 
-  await db.insert(healthMedReminderSent).values({
-    medicationId: input.medicationId,
-    scheduledAt: input.scheduledAt,
-    offsetMinutes: input.offsetMinutes,
-    subscriptionId: input.target.subscriptionId,
-    userId: input.recipient.userId,
-  });
+  // The unique indexes are the backstop if two scans ever overlap.
+  await db
+    .insert(healthMedReminderSent)
+    .values({
+      medicationId: input.medicationId,
+      scheduledAt: input.scheduledAt,
+      offsetMinutes: input.offsetMinutes,
+      subscriptionId: input.target.subscriptionId,
+      userId: input.recipient.userId,
+    })
+    .onConflictDoNothing();
   return true;
 }
 
@@ -460,13 +464,17 @@ async function deliverOneMedGroupReminder(
     });
   }
 
-  await db.insert(healthMedGroupReminderSent).values({
-    groupId: input.groupId,
-    scheduledAt: input.scheduledAt,
-    offsetMinutes: input.offsetMinutes,
-    subscriptionId: input.target.subscriptionId,
-    userId: input.recipient.userId,
-  });
+  // The unique indexes are the backstop if two scans ever overlap.
+  await db
+    .insert(healthMedGroupReminderSent)
+    .values({
+      groupId: input.groupId,
+      scheduledAt: input.scheduledAt,
+      offsetMinutes: input.offsetMinutes,
+      subscriptionId: input.target.subscriptionId,
+      userId: input.recipient.userId,
+    })
+    .onConflictDoNothing();
   return true;
 }
 
@@ -495,6 +503,14 @@ export async function scanHealthMedReminders(
   let sent = 0;
 
   for (const household of enabled) {
+    // Two scans of the same household can overlap (a retried or duplicated queue job). Each one
+    // checks what was already sent before it writes, so without this lock both can pass the check
+    // and then race on the insert, which fails the job or stores the inbox notice twice. The lock
+    // lasts until the surrounding transaction ends, so the second scan waits and then sees the
+    // first one's rows. Scans of different households never wait on each other.
+    await db.execute(
+      sql`select pg_advisory_xact_lock(hashtextextended(${`health-med-reminder:${household.id}`}, 0))`,
+    );
     const householdTz = household.timezone ?? "UTC";
 
     // Groups are many-to-many with medications — a med taken multiple times a day can have
