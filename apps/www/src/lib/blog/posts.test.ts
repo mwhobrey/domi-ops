@@ -124,6 +124,21 @@ describe("published post helpers", () => {
     expect(live?.body).not.toMatch(/^# /);
   });
 
+  it("reads the real January homeschool draft as unpublished before January 7, 2027", () => {
+    const slug = "mid-year-homeschool-records-check-in";
+    const now = new Date("2026-12-19T16:00:00.000Z");
+    expect(getPublishedPost(slug, now)).toBeNull();
+    expect(listPublishedPosts(now).some((post) => post.slug === slug)).toBe(false);
+    // 2027-01-07 is CST (UTC-6). UTC midnight is still January 6 in Chicago.
+    expect(getPublishedPost(slug, new Date("2027-01-07T00:00:00.000Z"))).toBeNull();
+    expect(getPublishedPost(slug, new Date("2027-01-07T05:59:59.000Z"))).toBeNull();
+    const live = getPublishedPost(slug, new Date("2027-01-07T00:00:00.000-06:00"));
+    expect(live?.title).toBe("A January Check-In on Your Homeschool Records");
+    expect(live?.author).toBe("Mike Whobrey");
+    expect(live?.date).toBe("2027-01-07");
+    expect(live?.body).not.toMatch(/^# /);
+  });
+
   it("reads the real 2027 household setup draft as unpublished before December 30, 2026", () => {
     const slug = "2027-household-setup";
     const now = new Date("2026-12-20T16:00:00.000Z");
