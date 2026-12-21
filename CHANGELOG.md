@@ -11,6 +11,7 @@ This file starts tracking from 2026-08-30. Earlier history lives in `git log` an
 ### Added
 
 - Added a January homeschool records check-in post to the blog, date-gated to January 7, 2027 in America/Chicago.
+- Added a 2027 household setup post to the blog, date-gated to December 30, 2026 in America/Chicago.
 - Added a public Ethics page covering household privacy, AI access and voluntary research participation.
 
 ## [0.15.1] - 2026-12-13

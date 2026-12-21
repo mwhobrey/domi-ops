@@ -75,4 +75,25 @@ describe("renderPostShareImage", () => {
     expect(png.readUInt32BE(16)).toBe(1200);
     expect(png.readUInt32BE(20)).toBe(630);
   }, 30_000);
+
+  it("404s the 2027 household setup card before America/Chicago midnight on December 30, 2026", () => {
+    for (const now of [
+      new Date("2026-12-20T16:00:00.000Z"),
+      new Date("2026-12-30T00:00:00.000Z"),
+      new Date("2026-12-30T05:59:59.000Z"),
+    ]) {
+      const res = renderPostShareImage("2027-household-setup", now);
+      expect(res.status).toBe(404);
+      expect(res.headers.get("cache-control")).toBe("private, no-cache, no-store");
+    }
+  });
+
+  it("renders the 2027 household setup card from its Chicago midnight", async () => {
+    const res = renderPostShareImage("2027-household-setup", new Date("2026-12-30T06:00:00.000Z"));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe("image/png");
+    const png = Buffer.from(await res.arrayBuffer());
+    expect(png.readUInt32BE(16)).toBe(1200);
+    expect(png.readUInt32BE(20)).toBe(630);
+  }, 30_000);
 });
