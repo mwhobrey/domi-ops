@@ -23,7 +23,7 @@
     "@sentry/node": "^11.22.0",
     "better-auth": "1.7.29",
     "drizzle-orm": "^0.45.4",
-    "hono": "^4.13.19",
+    "hono": "^4.13.26",
     "ioredis": "^6.1.0",
     "sharp": "^0.35.5",
     "stripe": "^23.2.0",
