@@ -10,8 +10,13 @@ This file starts tracking from 2026-08-30. Earlier history lives in `git log` an
 
 ### Added
 
+- Added a January homeschool records check-in post to the blog, date-gated to January 7, 2027 in America/Chicago.
 - Added a 2027 household setup post to the blog, date-gated to December 30, 2026 in America/Chicago.
 - Added a public Ethics page covering household privacy, AI access and voluntary research participation.
+
+### Fixed
+
+- Medication reminder scans of the same household that overlap now take turns, so a duplicated job no longer fails on the sent-reminder unique index or stores the same inbox reminder twice.
 
 ## [0.15.1] - 2026-12-13
 

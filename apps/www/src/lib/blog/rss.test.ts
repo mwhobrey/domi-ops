@@ -141,6 +141,18 @@ describe("buildRssFeed", () => {
     expect(after).toContain("<link>https://domi-ops.com/blog/poison-prevention-household-routine</link>");
   });
 
+  it("keeps the real January homeschool post out of a feed until America/Chicago midnight on January 7, 2027", () => {
+    const feedAt = (iso: string) =>
+      buildRssFeed({ siteUrl: "https://domi-ops.com", posts: listPublishedPosts(new Date(iso)) });
+
+    expect(feedAt("2026-12-19T16:00:00.000Z")).not.toContain("mid-year-homeschool-records-check-in");
+    expect(feedAt("2027-01-07T00:00:00.000Z")).not.toContain("mid-year-homeschool-records-check-in");
+    expect(feedAt("2027-01-07T05:59:59.999Z")).not.toContain("mid-year-homeschool-records-check-in");
+
+    const after = feedAt("2027-01-07T06:00:00.000Z");
+    expect(after).toContain("<link>https://domi-ops.com/blog/mid-year-homeschool-records-check-in</link>");
+  });
+
   it("keeps the real 2027 household setup post out of a feed until America/Chicago midnight on December 30, 2026", () => {
     const feedAt = (iso: string) =>
       buildRssFeed({ siteUrl: "https://domi-ops.com", posts: listPublishedPosts(new Date(iso)) });
